@@ -1,0 +1,208 @@
+import { FLOAT } from "../glsl/types.js";
+import { ANY, COLOUR, anyInput, shadowNumber, toolboxBlock, typed } from "./def.js";
+
+const dropdown = (name, options) => ({
+  type: "field_dropdown",
+  name,
+  options: options.map(([label, value]) => [label, value]),
+});
+
+const OPS = { ADD: "+", SUB: "-", MUL: "*", DIV: "/" };
+const FN1 = ["sin", "cos", "abs", "fract", "floor", "sqrt", "sign"];
+const FN2 = ["min", "max", "pow", "mod"];
+
+/**
+ * Math blocks are polymorphic: the result type is the widest input type, and
+ * narrower inputs are promoted (see glsl/types.js coerce).
+ * @type {import("./def.js").BlockModule}
+ */
+export const math = {
+  definitions: [
+    {
+      type: "math_op",
+      message0: "%1 %2 %3",
+      args0: [
+        anyInput("A"),
+        dropdown("OP", [
+          ["+", "ADD"],
+          ["−", "SUB"],
+          ["×", "MUL"],
+          ["÷", "DIV"],
+        ]),
+        anyInput("B"),
+      ],
+      inputsInline: true,
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "Arithmetic. Dividing by zero is safe.",
+    },
+    {
+      type: "math_fn1",
+      message0: "%1 %2",
+      args0: [
+        dropdown(
+          "FN",
+          FN1.map((f) => [f, f])
+        ),
+        anyInput("A"),
+      ],
+      inputsInline: true,
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "Apply a math function to every component",
+    },
+    {
+      type: "math_fn2",
+      message0: "%1 of %2 and %3",
+      args0: [
+        dropdown(
+          "FN",
+          FN2.map((f) => [f, f])
+        ),
+        anyInput("A"),
+        anyInput("B"),
+      ],
+      inputsInline: true,
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "min, max, power or remainder",
+    },
+    {
+      type: "math_clamp",
+      message0: "clamp %1 between %2 and %3",
+      args0: [anyInput("X"), anyInput("LO"), anyInput("HI")],
+      inputsInline: true,
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "Keep a value inside a range",
+    },
+    {
+      type: "math_mix",
+      message0: "mix %1 to %2 by %3",
+      args0: [anyInput("A"), anyInput("B"), anyInput("T")],
+      inputsInline: true,
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "Blend from A (t=0) to B (t=1)",
+    },
+    {
+      type: "math_smoothstep",
+      message0: "smoothstep from %1 to %2 at %3",
+      args0: [anyInput("E0"), anyInput("E1"), anyInput("X")],
+      inputsInline: true,
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "Smooth 0-to-1 ramp between two edges",
+    },
+    {
+      type: "math_length",
+      message0: "length of %1",
+      args0: [anyInput("A")],
+      output: FLOAT,
+      colour: COLOUR.float,
+      tooltip: "Distance from zero",
+    },
+    {
+      type: "math_distance",
+      message0: "distance %1 to %2",
+      args0: [anyInput("A"), anyInput("B")],
+      inputsInline: true,
+      output: FLOAT,
+      colour: COLOUR.float,
+      tooltip: "Distance between two points",
+    },
+    {
+      type: "math_dot",
+      message0: "dot %1 · %2",
+      args0: [anyInput("A"), anyInput("B")],
+      inputsInline: true,
+      output: FLOAT,
+      colour: COLOUR.float,
+      tooltip: "Dot product",
+    },
+    {
+      type: "math_normalize",
+      message0: "normalize %1",
+      args0: [anyInput("A")],
+      output: ANY,
+      colour: COLOUR.any,
+      tooltip: "Scale a vector to length 1",
+    },
+  ],
+  generators: {
+    math_op: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["A", "B"]);
+      const op = block.getFieldValue("OP");
+      if (op === "DIV") {
+        ctx.useHelper("wdDiv");
+        return typed(`wdDiv(${codes[0]}, ${codes[1]})`, type);
+      }
+      return typed(`(${codes[0]} ${OPS[op] ?? "+"} ${codes[1]})`, type);
+    },
+    math_fn1: (block, ctx) => {
+      const a = ctx.input(block, "A");
+      const fn = FN1.includes(block.getFieldValue("FN")) ? block.getFieldValue("FN") : "sin";
+      // sqrt of a negative number is undefined in GLSL, so take abs first.
+      const arg = fn === "sqrt" ? `abs(${a.code})` : a.code;
+      return typed(`${fn}(${arg})`, a.type);
+    },
+    math_fn2: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["A", "B"]);
+      const fn = FN2.includes(block.getFieldValue("FN")) ? block.getFieldValue("FN") : "min";
+      if (fn === "mod") {
+        ctx.useHelper("wdMod");
+        return typed(`wdMod(${codes[0]}, ${codes[1]})`, type);
+      }
+      // pow of a negative base is undefined in GLSL, so take abs first.
+      const first = fn === "pow" ? `abs(${codes[0]})` : codes[0];
+      return typed(`${fn}(${first}, ${codes[1]})`, type);
+    },
+    math_clamp: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["X", "LO", "HI"]);
+      return typed(`clamp(${codes.join(", ")})`, type);
+    },
+    math_mix: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["A", "B", "T"]);
+      return typed(`mix(${codes.join(", ")})`, type);
+    },
+    math_smoothstep: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["E0", "E1", "X"]);
+      return typed(`smoothstep(${codes[0]}, ${codes[1]}, ${codes[2]})`, type);
+    },
+    math_length: (block, ctx) => typed(`length(${ctx.input(block, "A").code})`, FLOAT),
+    math_distance: (block, ctx) => {
+      const { codes } = ctx.unified(block, ["A", "B"]);
+      return typed(`distance(${codes[0]}, ${codes[1]})`, FLOAT);
+    },
+    math_dot: (block, ctx) => {
+      const { codes } = ctx.unified(block, ["A", "B"]);
+      return typed(`dot(${codes[0]}, ${codes[1]})`, FLOAT);
+    },
+    math_normalize: (block, ctx) => {
+      const a = ctx.input(block, "A");
+      ctx.useHelper("wdNormalize");
+      return typed(`wdNormalize(${a.code})`, a.type);
+    },
+  },
+  category: {
+    kind: "category",
+    name: "Math",
+    colour: String(COLOUR.any),
+    contents: [
+      toolboxBlock("math_op", { A: shadowNumber(1), B: shadowNumber(2) }),
+      toolboxBlock("math_fn1", { A: shadowNumber(0) }),
+      toolboxBlock("math_fn2", { A: shadowNumber(0), B: shadowNumber(1) }),
+      toolboxBlock("math_clamp", { X: shadowNumber(0.5), LO: shadowNumber(0), HI: shadowNumber(1) }),
+      toolboxBlock("math_mix", { A: shadowNumber(0), B: shadowNumber(1), T: shadowNumber(0.5) }),
+      toolboxBlock("math_smoothstep", {
+        E0: shadowNumber(0),
+        E1: shadowNumber(1),
+        X: shadowNumber(0.5),
+      }),
+      toolboxBlock("math_length"),
+      toolboxBlock("math_distance"),
+      toolboxBlock("math_dot"),
+      toolboxBlock("math_normalize"),
+    ],
+  },
+};

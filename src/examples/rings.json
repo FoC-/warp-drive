@@ -1,0 +1,150 @@
+{
+  "name": "Rings",
+  "order": 4,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_mix",
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_picker",
+                      "fields": {
+                        "COLOUR": "#1b0f5c"
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "color_picker",
+                      "fields": {
+                        "COLOUR": "#ffb347"
+                      }
+                    }
+                  },
+                  "T": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "math_fn1",
+                                  "fields": {
+                                    "FN": "sin"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "math_op",
+                                        "fields": {
+                                          "OP": "SUB"
+                                        },
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "math_op",
+                                              "fields": {
+                                                "OP": "MUL"
+                                              },
+                                              "inputs": {
+                                                "A": {
+                                                  "block": {
+                                                    "type": "math_length",
+                                                    "inputs": {
+                                                      "A": {
+                                                        "block": {
+                                                          "type": "in_uv"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                },
+                                                "B": {
+                                                  "block": {
+                                                    "type": "val_number",
+                                                    "fields": {
+                                                      "VALUE": 20
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "math_op",
+                                              "fields": {
+                                                "OP": "MUL"
+                                              },
+                                              "inputs": {
+                                                "A": {
+                                                  "block": {
+                                                    "type": "in_time"
+                                                  }
+                                                },
+                                                "B": {
+                                                  "block": {
+                                                    "type": "val_number",
+                                                    "fields": {
+                                                      "VALUE": 3
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.5
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.5
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

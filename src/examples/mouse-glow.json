@@ -1,0 +1,126 @@
+{
+  "name": "Mouse glow (drag on canvas)",
+  "order": 10,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_gradient",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#050510"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#101030"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "MUL"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_palette",
+                            "inputs": {
+                              "T": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "MUL"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_time"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.2
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "DIV"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.06
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "math_distance",
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_uv"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "in_mouse"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

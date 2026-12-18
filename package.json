@@ -2,10 +2,16 @@
   "name": "warp-drive",
   "version": "1.0.0",
   "type": "module",
-  "main": "index.js",
   "scripts": {
     "start": "vite",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
   },
   "repository": {
     "type": "git",
@@ -17,10 +23,18 @@
     "url": "https://github.com/FoC-/warp-drive/issues"
   },
   "homepage": "https://github.com/FoC-/warp-drive#readme",
-  "description": "",
+  "description": "Warp Drive: build GLSL shaders from Blockly blocks and watch them run live (a Blockly x Shadertoy toy)",
   "devDependencies": {
-    "terser": "^5.46.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.10.3",
     "vite": "^7.3.1",
-    "vite-plugin-glsl": "^1.5.5"
+    "vite-plugin-glsl": "^1.5.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "blockly": "^13.5.1"
   }
 }

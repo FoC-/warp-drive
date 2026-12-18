@@ -1,0 +1,264 @@
+:root {
+  --bg: #121214;
+  --panel: #1b1b1f;
+  --border: #2c2c33;
+  --text: #e6e6ea;
+  --muted: #8d8d99;
+  --ok: #4ade80;
+  --error: #f87171;
+  --topbar-height: 40px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  flex: 0 0 auto;
+  min-height: var(--topbar-height);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 4px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.topbar-button {
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.topbar-button:hover {
+  border-color: var(--muted);
+}
+
+.examples {
+  max-width: 100%;
+  padding: 4px 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.pane {
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pane-blocks {
+  border-right: 1px solid var(--border);
+}
+
+.blockly-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+.canvas-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+/* The canvas is taken out of flow so its size never feeds back into the
+   container size (which would break ResizeObserver-driven sizing). */
+.canvas-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.code-panel {
+  flex: 0 0 auto;
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+.code-panel[hidden] {
+  display: none;
+}
+
+.code-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.code-text {
+  margin: 0;
+  padding: 4px 12px 8px;
+  overflow: auto;
+  font:
+    12px/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--text);
+}
+
+.status {
+  flex: 0 0 auto;
+  min-height: 1.8em;
+  max-height: 30%;
+  overflow: auto;
+  padding: 6px 12px;
+  font:
+    12px/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  color: var(--ok);
+}
+
+.status[data-state="error"] {
+  color: var(--error);
+}
+
+@media (max-width: 800px) {
+  .topbar {
+    gap: 4px 12px;
+    padding: 4px 10px;
+  }
+
+  .toolbar {
+    gap: 4px;
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  .topbar-button,
+  .examples {
+    padding: 3px 8px;
+    font-size: 13px;
+  }
+
+  .examples {
+    flex: 1 1 8em;
+  }
+
+  .split {
+    flex-direction: column;
+  }
+
+  .pane-blocks {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.canvas-controls {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+  opacity: 0.85;
+}
+
+.canvas-wrap:fullscreen {
+  background: #000;
+}
+
+.status[data-state="info"] {
+  color: var(--muted);
+}
+
+/* Custom Blockly field editors (drop-down widgets) */
+.wdSliderEditor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.wdSliderEditor input[type="range"] {
+  width: 180px;
+}
+
+.wdSliderEditor input[type="number"] {
+  width: 72px;
+  padding: 2px 4px;
+}
+
+.wdColourEditor {
+  display: block;
+  width: 120px;
+  height: 40px;
+  margin: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.wdCodeEditor {
+  display: block;
+  margin: 6px;
+  max-width: 90vw;
+  color: #e6e6ea;
+  background: #17171a;
+  border: 1px solid #2c2c33;
+  font:
+    12px/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  resize: both;
+}

@@ -1,75 +1,51 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-    <title>Warp-Drive</title>
+<!doctype html>
+<html lang="en">
+  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <style>
-        html,
-        body {
-            height: 100%;
-            background-color: black;
-        }
-
-        body {
-            margin: 0;
-        }
-
-        .flex-container {
-            height: 100%;
-            padding: 0;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        canvas {
-            width: 800px;
-            height: 450px;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="flex-container">
-        <canvas id="canvas" width="800" height="450"></canvas>
-    </div>
-    <script type="module">
-        import wd from "./src";
-        import fragment from './src/glsl/main.frag';
-        import vertex from './src/glsl/main.vert';
-        // https://learnopengl.com/Getting-started/Shaders+
-        // https://thebookofshaders.com/01/
-        // https://javascript.plainenglish.io/breaking-down-the-webgl-triangle-setup-302a03ffa056
-        // https://www.khronos.org/files/opengles3-quick-reference-card.pdf
-
-        const canvas = document.getElementById('canvas');
-        canvas.width = window.innerWidth - 50;
-        canvas.height = window.innerHeight - 50;
-
-        const gl = canvas.getContext("webgl2", { antialias: false });
-        const program = wd.shaders.createProgram(gl, vertex, fragment);
-        gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-
-        const timer = { time: 0, then: 0 }
-        function render(time) {
-            time *= 0.001;
-            const now = time;
-            const elapsed = now - timer.then;
-            timer.then = now;
-            timer.time += elapsed;
-
-            gl.uniform1f(gl.getUniformLocation(program, "iTime"), timer.time);
-            gl.uniform3f(gl.getUniformLocation(program, "iResolution"), gl.canvas.width, gl.canvas.height, 1.0);
-            gl.drawArrays(gl.TRIANGLES, 0, 6);
-            requestAnimationFrame(render);
-        }
-
-        requestAnimationFrame(render)
-    </script>
-</body>
-
+    <title>Warp Drive</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Warp Drive</h1>
+      <div class="toolbar" role="toolbar" aria-label="Actions">
+        <select id="examples" class="examples" aria-label="Load an example"></select>
+        <button id="randomize" class="topbar-button" title="Randomly tweak numbers, colors and operators">
+          Randomize
+        </button>
+        <button id="undo" class="topbar-button" title="Undo (Ctrl+Z)">Undo</button>
+        <button id="redo" class="topbar-button" title="Redo (Ctrl+Y)">Redo</button>
+        <button id="share" class="topbar-button" title="Copy a link to this program">Share</button>
+        <button id="new" class="topbar-button" title="Remove all blocks">New</button>
+        <button id="reset" class="topbar-button" title="Go back to the starter example">Reset</button>
+        <button id="code-toggle" class="topbar-button" aria-expanded="false" aria-controls="code-panel">Code</button>
+      </div>
+    </header>
+    <main class="split">
+      <section class="pane pane-blocks" aria-label="Block editor">
+        <div id="blockly-root" class="blockly-root"></div>
+      </section>
+      <section class="pane pane-preview" aria-label="Preview">
+        <div id="canvas-wrap" class="canvas-wrap">
+          <canvas id="canvas"></canvas>
+          <div class="canvas-controls">
+            <button id="playback" class="topbar-button" aria-pressed="false" title="Pause or resume the animation">
+              Pause
+            </button>
+            <button id="fullscreen" class="topbar-button" title="Show the canvas full screen">Fullscreen</button>
+          </div>
+        </div>
+        <section id="code-panel" class="code-panel" aria-label="Generated GLSL" hidden>
+          <div class="code-panel-header">
+            <span>Generated GLSL</span>
+            <button id="code-copy" class="topbar-button">Copy</button>
+          </div>
+          <pre id="code-text" class="code-text"></pre>
+        </section>
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>
