@@ -50,6 +50,7 @@ import { createChecklist, idsForEvent } from "./ui/checklist.js";
 import { createHintStrip } from "./ui/hint-strip.js";
 import { createIdleControls } from "./ui/idle-controls.js";
 import { createMobileNav } from "./ui/mobile.js";
+import { createTopbarCollapse } from "./ui/topbar-collapse.js";
 import { createLightspeed } from "./ui/lightspeed.js";
 import { attachExplain } from "./blockly/explain.js";
 import { insertRecipe } from "./blockly/recipes.js";
@@ -622,6 +623,14 @@ const mobileNav = createMobileNav({
   more: $("more"),
   topbar: $("topbar"),
   onView: (view) => codePanel.setOpen(view === "code"),
+});
+createTopbarCollapse({
+  topbar: $("topbar"),
+  toolbar: /** @type {HTMLElement} */ (document.querySelector("#topbar .toolbar")),
+  overflow: $("toolbar-overflow"),
+  examples: $("examples").closest("label"),
+  phoneQuery: phone,
+  onLevel: () => mobileNav.closeMenu(),
 });
 
 const welcome = createWelcomeDialog($("welcome-dialog"), {

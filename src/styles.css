@@ -26,6 +26,8 @@
 html,
 body {
   height: 100%;
+  /* Safety net only: the top bar adapts to its width (topbar-collapse.js), nothing is meant to overflow. */
+  overflow-x: hidden;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -122,6 +124,18 @@ body {
   gap: 8px;
   margin-left: auto;
   min-width: 0;
+  flex: 0 1 auto;
+}
+
+/* Buttons keep their size: the collapse logic frees room by changing the level, never by squeezing. */
+.toolbar > *,
+.toolbar-overflow > *,
+.btn-group > * {
+  flex: none;
+}
+
+.brand {
+  flex: none;
 }
 
 .toolbar-overflow {
@@ -772,10 +786,19 @@ body {
   font-family: var(--font);
 }
 
+/*
+ * Toolbox rows. Blockly draws the colour swatch as an inline `border-left` and the label is "emoji name",
+ * which toolbox-labels.js splits so every emoji sits in one fixed-width column and the names line up.
+ */
 .blocklyToolboxCategory {
-  margin: 3px 6px;
-  padding: 2px 6px 2px 0;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin: 2px 8px 2px 6px;
+  padding: 0 8px 0 0 !important;
+  border-left-width: 5px !important;
+  border-radius: 3px 10px 10px 3px;
+  overflow: hidden;
   transition: background 0.15s;
 }
 
@@ -787,10 +810,34 @@ body {
   background: rgba(238, 240, 255, 0.08);
 }
 
+.blocklyToolboxCategory .blocklyTreeRowContentContainer {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+/* The empty icon span only added an uneven 16px gap. */
+.blocklyToolboxCategory .blocklyToolboxCategoryIcon {
+  display: none !important;
+}
+
 .blocklyToolboxCategoryLabel {
+  padding: 0 !important;
   font-weight: 800;
   font-size: 0.95rem;
+  line-height: 1;
   white-space: nowrap;
+}
+
+.toolbox-emoji {
+  display: inline-block;
+  flex: none;
+  width: 2em;
+  margin-right: 2px;
+  text-align: center;
+  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", var(--font);
+  font-weight: 400;
 }
 
 .blocklyToolboxSelected {
@@ -1278,44 +1325,94 @@ dialog::backdrop {
   display: none;
 }
 
-/* The top bar has many buttons: the secondary ones go icon-only (tooltips say what they do) before it overflows. */
-@media (max-width: 1480px) {
-  .toolbar-overflow .btn .label {
-    display: none;
-  }
-  .toolbar-overflow .btn {
-    padding: 6px 10px;
-  }
-  .examples {
-    max-width: 9em;
-  }
+/*
+ * The top bar never scrolls the page: src/ui/topbar-collapse.js measures it and sets
+ * `.topbar[data-collapse]` to the lowest level that fits (see pickLevel). Each level gives up a bit more:
+ *   1 secondary actions go icon-only (tooltips say what they do)   2 every button goes icon-only
+ *   3 the brand name and "Randomize" text go too                    4 secondary actions move into the "⋯" menu
+ */
+.topbar[data-collapse="1"] .toolbar-overflow .btn .label,
+.topbar[data-collapse="2"] .btn:not(.btn-primary) .label,
+.topbar[data-collapse="3"] .btn:not(.btn-primary) .label,
+.topbar[data-collapse="3"] .btn-primary .label,
+.topbar[data-collapse="3"] .brand-name,
+.topbar[data-collapse="4"] .brand-name,
+.topbar[data-collapse="4"] .btn:not(.btn-primary) .label,
+.topbar[data-collapse="4"] .btn-primary .label {
+  display: none;
 }
 
-@media (max-width: 1100px) {
-  .btn:not(.btn-primary) .label {
-    display: none;
-  }
-  .btn:not(.btn-primary) {
-    padding: 6px 10px;
-  }
+.topbar[data-collapse="1"] .toolbar-overflow .btn,
+.topbar[data-collapse="2"] .btn:not(.btn-primary),
+.topbar[data-collapse="3"] .btn:not(.btn-primary),
+.topbar[data-collapse="4"] .btn:not(.btn-primary) {
+  padding: 6px 10px;
 }
 
-@media (max-width: 960px) {
-  .brand-name,
-  .btn-primary .label {
-    display: none;
-  }
-  .examples {
-    max-width: 6.5em;
-  }
-  .topbar {
-    gap: 8px 10px;
-    padding: 6px 10px;
-  }
-  .toolbar,
-  .toolbar-overflow {
-    gap: 6px;
-  }
+.topbar[data-collapse="1"] .examples,
+.topbar[data-collapse="2"] .examples {
+  max-width: 9em;
+}
+
+.topbar[data-collapse="3"] .examples,
+.topbar[data-collapse="4"] .examples {
+  max-width: 6.5em;
+}
+
+.topbar[data-collapse="3"],
+.topbar[data-collapse="4"] {
+  gap: 8px 10px;
+  padding: 6px 10px;
+}
+
+.topbar[data-collapse="4"] .btn-more {
+  display: inline-flex;
+}
+
+/* Overflow menu: a card that drops down from the top bar. */
+.topbar[data-collapse="4"] .toolbar-overflow {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 8px;
+  z-index: 30;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--cyan);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.topbar[data-collapse="4"][data-menu="open"] .toolbar-overflow {
+  display: flex;
+}
+
+.topbar[data-collapse="4"] .toolbar-overflow .btn {
+  justify-content: flex-start;
+}
+
+.topbar[data-collapse="4"] .toolbar-overflow .btn .label {
+  display: inline;
+}
+
+.topbar[data-collapse="4"] .toolbar-overflow .divider {
+  width: 100%;
+  height: 1px;
+}
+
+/* On phones the Examples picker lives inside the menu (see topbar-collapse.js) and fills its width. */
+.topbar[data-collapse="4"] .toolbar-overflow .select-wrap {
+  flex: 1;
+}
+
+.topbar[data-collapse="4"] .toolbar-overflow .examples {
+  max-width: none;
+  flex: 1;
 }
 
 @media (max-width: 700px) {
@@ -1334,50 +1431,6 @@ dialog::backdrop {
 
   .btn-code {
     display: none; /* the Code tab replaces it */
-  }
-
-  .btn-more {
-    display: inline-flex;
-  }
-
-  /* Overflow menu: a card that drops down from the top bar. */
-  .toolbar-overflow {
-    display: none;
-    position: absolute;
-    top: 100%;
-    right: 8px;
-    z-index: 30;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    min-width: 200px;
-    padding: 10px;
-    background: var(--panel);
-    border: 1px solid var(--cyan);
-    border-radius: var(--radius);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-  }
-
-  .topbar[data-menu="open"] .toolbar-overflow {
-    display: flex;
-  }
-
-  .toolbar-overflow .btn {
-    justify-content: flex-start;
-  }
-
-  .toolbar-overflow .btn .label {
-    display: inline;
-  }
-
-  .toolbar-overflow .divider {
-    width: 100%;
-    height: 1px;
-  }
-
-  .examples {
-    max-width: none;
-    flex: 1;
   }
 
   .split {
@@ -1445,7 +1498,7 @@ dialog::backdrop {
 
   .blocklyToolboxCategory {
     margin: 2px 3px;
-    padding-right: 2px;
+    padding-right: 4px !important;
   }
 
   .blocklyToolboxCategoryLabel {

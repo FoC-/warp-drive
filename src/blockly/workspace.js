@@ -3,6 +3,7 @@ import * as English from "blockly/msg/en";
 import { buildToolbox } from "./toolbox.js";
 import { registerBlocks, withBlurb } from "../blocks/index.js";
 import { validateWorkspaceState } from "../persistence/validate.js";
+import { alignToolboxLabels } from "./toolbox-labels.js";
 import { cockpitTheme } from "./theme.js";
 import { debounce } from "../util/debounce.js";
 import { randomizeWorkspace } from "./randomize.js";
@@ -88,6 +89,7 @@ export function createWorkspace(
       move: { scrollbars: true, drag: true, wheel: true },
       zoom: { controls: true, wheel: true, startScale: 1 },
     });
+    alignToolboxLabels(container);
     // The "Names" category lists a `get` block for every name that is set in the workspace right now.
     ws.registerToolboxCategoryCallback(NAMES_CATEGORY_KEY, (w) =>
       withBlurb("Names", namesFlyout(w.getBlocksByType("name_set", false).map((b) => b.getFieldValue("NAME"))))
