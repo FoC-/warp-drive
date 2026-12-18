@@ -1,5 +1,5 @@
 import { FLOAT, coerce, defaultCode, widest } from "./types.js";
-import { HELPERS } from "./helpers.js";
+import { HELPERS, HELPER_DEPS } from "./helpers.js";
 import { NameScope } from "./names.js";
 
 /**
@@ -27,23 +27,40 @@ export class CodegenContext {
   /** Problems found while generating, by block id (first one per block wins). @type {Map<string, string>} */
   diagnostics = new Map();
 
-  /** @param {Record<string, BlockGenerator>} generators block type -> generator */
-  constructor(generators) {
+  /** @type {Record<string, string>} */ #helperSources;
+  /** @type {Record<string, string[]>} */ #helperDeps;
+
+  /**
+   * @param {Record<string, BlockGenerator>} generators block type -> generator
+   * @param {{ helpers?: Record<string, string>, deps?: Record<string, string[]> }} [options]
+   *   Override the helper library (tests); defaults to helpers.js.
+   */
+  constructor(generators, { helpers = HELPERS, deps = HELPER_DEPS } = {}) {
     this.#generators = generators;
+    this.#helperSources = helpers;
+    this.#helperDeps = deps;
   }
 
   /** Mark a helper function (see helpers.js) as needed. @param {string} name */
   useHelper(name) {
-    if (!(name in HELPERS)) throw new Error(`Unknown GLSL helper: ${name}`);
+    if (!(name in this.#helperSources)) throw new Error(`Unknown GLSL helper: ${name}`);
     this.#helpers.add(name);
   }
 
-  /** @returns {string} Source of all helpers used so far (stable order). */
+  /**
+   * @returns {string} Source of all helpers used so far, plus what they depend on. Dependencies
+   *   come first; otherwise the order of declaration in helpers.js (stable, never alphabetical).
+   */
   helperSource() {
-    return [...this.#helpers]
-      .sort()
-      .map((n) => HELPERS[n])
-      .join("\n");
+    const wanted = new Set();
+    const add = (name, trail = []) => {
+      if (wanted.has(name) || trail.includes(name)) return; // already added, or a cycle
+      if (!(name in this.#helperSources)) throw new Error(`Unknown GLSL helper: ${name}`);
+      for (const dep of this.#helperDeps[name] ?? []) add(dep, [...trail, name]);
+      wanted.add(name);
+    };
+    for (const name of Object.keys(this.#helperSources)) if (this.#helpers.has(name)) add(name);
+    return [...wanted].map((n) => this.#helperSources[n]).join("\n");
   }
 
   /**

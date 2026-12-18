@@ -1,5 +1,5 @@
 import { decodeState, encodeState } from "./codec.js";
-import { isWorkspaceState } from "./validate.js";
+import { validateWorkspaceState } from "./validate.js";
 
 const PREFIX = "#s=";
 
@@ -15,16 +15,17 @@ export async function buildShareUrl(baseUrl, state) {
 /**
  * Read a shared workspace from a URL hash.
  * @param {string} hash `location.hash`
- * @returns {Promise<null | { ok: true, state: object } | { ok: false, error: string }>}
+ * @returns {Promise<null | { ok: true, state: object, hasRaw: boolean } | { ok: false, error: string }>}
  *   null when the hash is not a share link.
  */
 export async function readShareHash(hash) {
   if (!hash.startsWith(PREFIX)) return null;
   try {
     const state = await decodeState(hash.slice(PREFIX.length));
-    return isWorkspaceState(state)
-      ? { ok: true, state }
-      : { ok: false, error: "Shared link does not contain a workspace" };
+    const check = validateWorkspaceState(state);
+    return check.ok
+      ? { ok: true, state, hasRaw: check.hasRaw }
+      : { ok: false, error: `Shared link is not usable: ${check.error}` };
   } catch (err) {
     return { ok: false, error: err.message };
   }

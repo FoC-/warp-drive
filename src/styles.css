@@ -118,6 +118,8 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none; /* touch drags move the mouse uniform instead of scrolling the page */
+  outline-offset: -3px;
 }
 
 .code-panel {
@@ -279,4 +281,95 @@ body {
     Consolas,
     monospace;
   resize: both;
+}
+
+/* Keyboard focus: a clear ring on everything interactive (not on mouse clicks). */
+:focus-visible {
+  outline: 2px solid #7aa2ff;
+  outline-offset: 2px;
+}
+
+.no-webgl {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px;
+  text-align: center;
+  background: var(--panel);
+}
+
+.no-webgl[hidden] {
+  display: none;
+}
+
+.no-webgl p {
+  margin: 0;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  color: #1b1b1f;
+  background: #fbbf24;
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.notice [data-notice-text] {
+  flex: 1 1 auto;
+}
+
+.share-dialog {
+  max-width: min(520px, 92vw);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.share-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.share-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.share-dialog textarea {
+  width: 100%;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font:
+    12px/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Respect "reduce motion": no flashes, fades or slides (the shader itself starts paused). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

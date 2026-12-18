@@ -1,7 +1,27 @@
 import vertexSource from "../glsl/fullscreen.vert";
 import { createProgram } from "./program.js";
 import { buildFragmentSource, mapErrorLines } from "../glsl/template.js";
-import { centreUntouched, createMouseState, mouseDown, mouseMove, mouseUp, toCanvasCoords } from "./mouse.js";
+import { centreUntouched, createMouseState, createPointerTracker, toCanvasCoords } from "./mouse.js";
+import { QUALITY_STEPS, bufferSize, lowerQuality } from "./quality.js";
+import { createFrameClock, createSlowFrameWatch, createStableCounter } from "./timing.js";
+
+/** Rendered frames after which a freshly compiled program counts as "not frozen". */
+export const STABLE_FRAMES = 30;
+
+const LOST_MESSAGE = "The graphics card was reset. The picture comes back when the browser restores it.";
+
+/**
+ * @typedef {object} RendererOptions
+ * @property {number} [quality] Initial render scale, one of `QUALITY_STEPS` (default 1).
+ * @property {() => void} [onStable] The current program has drawn `STABLE_FRAMES` frames (or drew once
+ *   while the loop was idle), so it did not hang the GPU. Used by the safe-boot guard.
+ * @property {() => void} [onContextLost] The browser took the WebGL context away.
+ * @property {(info: { recompiled: boolean, suspect: boolean }) => void} [onContextRestored]
+ *   The context is back. `suspect: true` means the program that was running never proved stable,
+ *   so it was *not* recompiled (it may be what crashed the GPU) and nothing is drawn until a new
+ *   program is set.
+ * @property {(scale: number, info: { auto: boolean }) => void} [onQualityChange]
+ */
 
 /**
  * Owns the WebGL2 context, a full-screen triangle, the render loop and the
@@ -10,51 +30,84 @@ import { centreUntouched, createMouseState, mouseDown, mouseMove, mouseUp, toCan
 export class Renderer {
   /** @type {HTMLCanvasElement} */ #canvas;
   /** @type {WebGL2RenderingContext} */ #gl;
-  /** @type {WebGLVertexArrayObject} */ #vao;
+  /** @type {WebGLVertexArrayObject | null} */ #vao = null;
   /** @type {{ program: WebGLProgram, uniforms: Record<string, WebGLUniformLocation | null> } | null} */
   #current = null;
+  /** Last full fragment source accepted; recompiled after a context restore. @type {string | null} */
+  #source = null;
+  /** The source was set while the context was lost, so it never ran. */
+  #sourcePending = false;
+  #lost = false;
   #mouse = createMouseState();
+  #pointer = createPointerTracker(this.#mouse);
   #resizeObserver;
   #rafId = 0;
-  #lastFrame = 0;
+  #clock = createFrameClock();
+  #slow = createSlowFrameWatch();
+  #stable;
   #elapsed = 0;
   #started = false;
   #paused = false;
+  #quality = 1;
+  /** @type {RendererOptions} */ #options;
   #disposers = [];
 
   /**
    * @param {HTMLCanvasElement} canvas Sized by CSS; the drawing buffer follows it.
+   * @param {RendererOptions} [options]
    * @throws {Error} If WebGL2 is unavailable.
    */
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) throw new Error("WebGL2 is not supported by this browser.");
     this.#canvas = canvas;
     this.#gl = gl;
-    // Attribute-less draw (positions come from gl_VertexID), but WebGL2 still wants a VAO bound.
-    this.#vao = gl.createVertexArray();
-    gl.bindVertexArray(this.#vao);
-
+    this.#options = options;
+    this.#quality = QUALITY_STEPS.includes(options.quality ?? 1) ? (options.quality ?? 1) : 1;
+    this.#stable = createStableCounter(STABLE_FRAMES, () => options.onStable?.());
+    this.#createVao();
     this.#resizeObserver = new ResizeObserver(() => this.#resize());
     this.#resizeObserver.observe(canvas);
     this.#resize();
     this.#bindPointer();
+    this.#bindContextEvents();
     const onVisibility = () => this.#sync();
     document.addEventListener("visibilitychange", onVisibility);
     this.#disposers.push(() => document.removeEventListener("visibilitychange", onVisibility));
   }
 
+  /** Attribute-less draw (positions come from gl_VertexID), but WebGL2 still wants a VAO bound. */
+  #createVao() {
+    this.#vao = this.#gl.createVertexArray();
+    this.#gl.bindVertexArray(this.#vao);
+  }
+
   /**
    * Compile `source` (a full fragment shader) and, if it succeeds, switch to it.
-   * On failure the previously working program keeps rendering.
+   * On failure the previously working program keeps rendering. While the GPU context is lost the
+   * source is remembered and compiled when the context comes back.
    * @param {string} source Complete `#version 300 es` fragment shader.
    * @returns {{ ok: true } | { ok: false, error: string }}
    */
   setFragmentSource(source) {
+    if (this.#lost) {
+      this.#source = source;
+      this.#sourcePending = true;
+      return { ok: false, error: LOST_MESSAGE };
+    }
+    const result = this.#compile(source);
+    if (!result.ok) return result;
+    this.#source = source;
+    this.#sourcePending = false;
+    this.#afterProgramChange();
+    return { ok: true };
+  }
+
+  /** Compile and install `source`; leaves the current program alone on failure. */
+  #compile(source) {
     const gl = this.#gl;
     const result = createProgram(gl, vertexSource, source);
     if (!result.ok) return { ok: false, error: result.error };
-
     if (this.#current) gl.deleteProgram(this.#current.program);
     const { program } = result;
     this.#current = {
@@ -65,8 +118,19 @@ export class Renderer {
         iMouse: gl.getUniformLocation(program, "iMouse"),
       },
     };
-    if (!this.#rafId) this.#draw(); // show edits immediately even while paused
     return { ok: true };
+  }
+
+  /** A new program is live: restart the "did it hang?" check and show it right away if idle. */
+  #afterProgramChange() {
+    this.#stable.reset();
+    if (!this.#rafId) {
+      // No loop is running (paused / hidden), so there will be no frames to count: draw once and
+      // wait for the GPU to finish. If that returns, the program did not hang.
+      this.#draw();
+      this.#gl.finish();
+      this.#stable.markStable();
+    }
   }
 
   /**
@@ -77,7 +141,7 @@ export class Renderer {
   setMainImage(mainImageSource) {
     const result = this.setFragmentSource(buildFragmentSource(mainImageSource));
     // Report errors relative to the user's code, not the template around it.
-    return result.ok ? result : { ok: false, error: mapErrorLines(result.error) };
+    return result.ok || this.#lost ? result : { ok: false, error: mapErrorLines(result.error) };
   }
 
   /** Start rendering (the loop still pauses while paused or while the tab is hidden). */
@@ -109,25 +173,59 @@ export class Renderer {
     return this.#paused;
   }
 
+  /** @returns {boolean} true: this renderer really draws (see `NullRenderer`) */
+  get supported() {
+    return true;
+  }
+
+  /** @returns {boolean} true once the current program has proven it can draw (did not hang the GPU) */
+  get stable() {
+    return this.#stable.stable;
+  }
+
+  /** @returns {number} current render scale (1, 0.75 or 0.5) */
+  get quality() {
+    return this.#quality;
+  }
+
+  /**
+   * Change the render scale (fraction of the on-screen pixel size, after the device-pixel-ratio cap).
+   * @param {number} scale one of `QUALITY_STEPS`; anything else is ignored
+   * @param {{ auto?: boolean }} [info] `auto`: chosen by the frame-time watchdog, not the user
+   */
+  setQuality(scale, { auto = false } = {}) {
+    if (!QUALITY_STEPS.includes(scale) || scale === this.#quality) return;
+    this.#quality = scale;
+    this.#slow.reset();
+    this.#resize();
+    this.#options.onQualityChange?.(scale, { auto });
+  }
+
   /** Stop rendering and release all GPU and DOM resources. */
   dispose() {
     this.stop();
     this.#resizeObserver.disconnect();
     this.#disposers.forEach((off) => off());
-    if (this.#current) this.#gl.deleteProgram(this.#current.program);
-    this.#gl.deleteVertexArray(this.#vao);
+    if (!this.#lost) {
+      if (this.#current) this.#gl.deleteProgram(this.#current.program);
+      this.#gl.deleteVertexArray(this.#vao);
+    }
     this.#current = null;
   }
 
-  /** Run the loop only while started, not paused and the tab is visible. */
+  /** Run the loop only while started, not paused, not lost and the tab is visible. */
   #sync() {
-    const shouldRun = this.#started && !this.#paused && !document.hidden;
+    const shouldRun = this.#started && !this.#paused && !this.#lost && !document.hidden;
     if (shouldRun && !this.#rafId) {
-      this.#lastFrame = performance.now(); // don't count paused/hidden time
+      this.#clock.reset(); // don't count paused/hidden time; first frame has delta 0
+      this.#slow.reset();
       const frame = (now) => {
-        this.#elapsed += (now - this.#lastFrame) / 1000;
-        this.#lastFrame = now;
-        this.#draw();
+        const dt = this.#clock.tick(now);
+        this.#elapsed += dt;
+        if (this.#draw()) {
+          this.#stable.tick();
+          if (this.#slow.tick(dt * 1000, now)) this.#dropQuality();
+        }
         this.#rafId = requestAnimationFrame(frame);
       };
       this.#rafId = requestAnimationFrame(frame);
@@ -137,11 +235,15 @@ export class Renderer {
     }
   }
 
+  /** Frames stayed slow for a while: render fewer pixels. */
+  #dropQuality() {
+    const lower = lowerQuality(this.#quality);
+    if (lower !== null) this.setQuality(lower, { auto: true });
+  }
+
   #resize() {
-    const dpr = window.devicePixelRatio || 1;
     const rect = this.#canvas.getBoundingClientRect();
-    const width = Math.max(1, Math.round(rect.width * dpr));
-    const height = Math.max(1, Math.round(rect.height * dpr));
+    const { width, height } = bufferSize(rect.width, rect.height, window.devicePixelRatio, this.#quality);
     if (this.#canvas.width !== width || this.#canvas.height !== height) {
       this.#canvas.width = width;
       this.#canvas.height = height;
@@ -156,38 +258,62 @@ export class Renderer {
 
   #bindPointer() {
     const canvas = this.#canvas;
-    const coords = (e) => toCanvasCoords(e.clientX, e.clientY, canvas.getBoundingClientRect(), canvas);
     const on = (type, handler) => {
       canvas.addEventListener(type, handler);
       this.#disposers.push(() => canvas.removeEventListener(type, handler));
     };
-    on("pointerdown", (e) => {
-      try {
-        canvas.setPointerCapture(e.pointerId); // keep receiving moves when the drag leaves the canvas
-      } catch {
-        // Not an active pointer (e.g. a synthetic event): tracking still works while over the canvas.
+    const forward = (type) => (e) => {
+      const { x, y } = toCanvasCoords(e.clientX, e.clientY, canvas.getBoundingClientRect(), canvas);
+      if (type === "pointerdown" && e.isPrimary) {
+        try {
+          canvas.setPointerCapture(e.pointerId); // keep receiving moves when the drag leaves the canvas
+        } catch {
+          // Not an active pointer (e.g. a synthetic event): tracking still works while over the canvas.
+        }
       }
-      const { x, y } = coords(e);
-      mouseDown(this.#mouse, x, y);
-      this.#repaintIfIdle();
-    });
-    on("pointermove", (e) => {
-      const { x, y } = coords(e);
-      mouseMove(this.#mouse, x, y);
-      this.#repaintIfIdle();
-    });
-    const release = () => {
-      mouseUp(this.#mouse);
-      this.#repaintIfIdle();
+      if (this.#pointer.handle(type, e, x, y)) this.#repaintIfIdle();
     };
-    on("pointerup", release);
-    on("pointercancel", release);
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) on(type, forward(type));
   }
 
+  #bindContextEvents() {
+    const canvas = this.#canvas;
+    const on = (type, handler) => {
+      canvas.addEventListener(type, handler);
+      this.#disposers.push(() => canvas.removeEventListener(type, handler));
+    };
+    on("webglcontextlost", (e) => {
+      e.preventDefault(); // tells the browser we want a "restored" event
+      this.#lost = true;
+      this.#current = null; // GPU objects are gone
+      this.#vao = null;
+      this.#sync();
+      this.#options.onContextLost?.();
+    });
+    on("webglcontextrestored", () => {
+      this.#lost = false;
+      this.#createVao();
+      this.#resize();
+      // A program that never drew enough frames may be the one that crashed the GPU: do not rerun it.
+      const suspect = this.#source !== null && !this.#sourcePending && !this.#stable.stable;
+      let recompiled = false;
+      if (suspect) {
+        this.#source = null;
+      } else if (this.#source !== null) {
+        recompiled = this.#compile(this.#source).ok;
+        this.#sourcePending = false;
+        if (recompiled) this.#afterProgramChange();
+      }
+      this.#sync();
+      this.#options.onContextRestored?.({ recompiled, suspect });
+    });
+  }
+
+  /** @returns {boolean} true if something was drawn */
   #draw() {
     const gl = this.#gl;
     const cur = this.#current;
-    if (!cur) return;
+    if (!cur || this.#lost) return false;
     const { width, height } = this.#canvas;
     gl.viewport(0, 0, width, height);
     gl.useProgram(cur.program);
@@ -197,5 +323,6 @@ export class Renderer {
     centreUntouched(m, width, height);
     gl.uniform4f(cur.uniforms.iMouse, m.x, m.y, m.z, m.w);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return true;
   }
 }

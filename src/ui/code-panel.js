@@ -3,6 +3,7 @@ import { listen } from "./dom.js";
 
 /** Briefly highlight an element so a change is noticeable (restarts the CSS animation). */
 function flash(el) {
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   el.classList.remove("flash");
   void el.offsetWidth; // let the browser see the class removal
   el.classList.add("flash");

@@ -63,3 +63,44 @@ export function toCanvasCoords(clientX, clientY, rect, canvasSize) {
     y: canvasSize.height - (clientY - rect.top) * sy,
   };
 }
+
+/**
+ * Feeds pointer events into a mouse state, handling multi-touch and cancelled touches:
+ * only the primary pointer counts, and only the pointer that pressed can release.
+ * @param {ReturnType<typeof createMouseState>} state
+ * @returns {{ handle: (type: string, e: { pointerId: number, isPrimary: boolean }, x: number, y: number) => boolean }}
+ */
+export function createPointerTracker(state) {
+  /** @type {number | null} id of the pointer that is holding the button down */
+  let pressedBy = null;
+  return {
+    /**
+     * @param {"pointerdown" | "pointermove" | "pointerup" | "pointercancel"} type
+     * @param {{ pointerId: number, isPrimary: boolean }} e
+     * @param {number} x canvas x
+     * @param {number} y canvas y
+     * @returns {boolean} true if the state changed (a repaint may be needed)
+     */
+    handle(type, e, x, y) {
+      if (!e.isPrimary) return false;
+      switch (type) {
+        case "pointerdown":
+          pressedBy = e.pointerId;
+          mouseDown(state, x, y);
+          return true;
+        case "pointermove":
+          mouseMove(state, x, y);
+          return true;
+        case "pointerup":
+        case "pointercancel":
+          // A cancelled or stray release must not re-trigger or flicker the pressed state.
+          if (pressedBy !== e.pointerId) return false;
+          pressedBy = null;
+          mouseUp(state);
+          return true;
+        default:
+          return false;
+      }
+    },
+  };
+}

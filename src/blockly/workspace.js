@@ -2,6 +2,7 @@ import * as Blockly from "blockly/core";
 import * as English from "blockly/msg/en";
 import { buildToolbox } from "./toolbox.js";
 import { registerBlocks } from "../blocks/index.js";
+import { validateWorkspaceState } from "../persistence/validate.js";
 import { debounce } from "../util/debounce.js";
 import { randomizeWorkspace } from "./randomize.js";
 import { NAMES_CATEGORY_KEY, namesFlyout } from "../blocks/names.js";
@@ -74,11 +75,14 @@ export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) 
     workspace,
     /**
      * Replace the workspace contents with a serialized state (e.g. an example).
-     * Throws if Blockly cannot load it (unknown block type, bad structure).
+     * Throws if the state is too big or deeply nested (see validate.js) or Blockly cannot load it
+     * (unknown block type, bad structure).
      * @param {object} state
      * @param {{ keepUndo?: boolean }} [options] keepUndo: make the load a single undoable step
      */
     loadState(state, { keepUndo = false } = {}) {
+      const check = validateWorkspaceState(state);
+      if (!check.ok) throw new Error(check.error);
       // recordUndo makes the whole load one undoable step; otherwise history is reset.
       Blockly.serialization.workspaces.load(state, workspace, { recordUndo: keepUndo });
       if (!keepUndo) workspace.clearUndo();

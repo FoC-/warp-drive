@@ -9,7 +9,12 @@ const GUARD = (b) => `${b} + 1e-6 * (1.0 - abs(sign(${b})))`;
 
 const overloads = (body) => GENTYPES.map((t) => body(t)).join("\n");
 
-/** @type {Record<string, string>} */
+/**
+ * Helper source snippets, in declaration order. GLSL needs a function declared before it is
+ * called, so a helper that calls another must either be declared after it here or list it in
+ * `HELPER_DEPS`; `CodegenContext.helperSource` emits dependencies first, then declaration order.
+ * @type {Record<string, string>}
+ */
 export const HELPERS = {
   wdDiv: overloads((t) => `${t} wdDiv(${t} a, ${t} b) { return a / (${GUARD("b")}); }`),
   wdMod: overloads((t) => `${t} wdMod(${t} a, ${t} b) { return mod(a, ${GUARD("b")}); }`),
@@ -76,3 +81,10 @@ float wdHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }`,
 };
+
+/**
+ * Helpers that call other helpers: `{ wdOuter: ["wdInner"] }`. They are emitted automatically
+ * (the user of `wdOuter` does not need to ask for `wdInner`).
+ * @type {Record<string, string[]>}
+ */
+export const HELPER_DEPS = {};

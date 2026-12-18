@@ -12,7 +12,7 @@ WebGL2 shader run live on the right. Made for playing around with kids.
 
 ## Run it
 
-Requires Node.js 20+ and a browser with WebGL2.
+Requires Node.js 20+ and a browser with WebGL2 (see [Browser support](#browser-support-and-safety)).
 
 ```sh
 npm install
@@ -36,10 +36,25 @@ npm run format     # prettier --write (format:check to only verify)
 | New / Reset       | Remove all blocks / go back to the starter example.                              |
 | Code              | Show or hide the generated GLSL.                                                 |
 | Pause, Fullscreen | Over the canvas. The animation also pauses while the tab is hidden.              |
+| Quality           | Over the canvas. Cycles the picture sharpness 1x / 0.75x / 0.5x (saved).         |
 
 Click a number to get a slider, click a color swatch to pick any color. Move the pointer over the canvas
 to move `mouse`; holding the button down makes `mouse pressed` 1. A program needs a **final color** block (or a **raw shader** block); with neither, a
 default gradient is shown. Extra final blocks show a warning because only the first is used.
+
+### Keyboard shortcuts
+
+Click the canvas (or Tab to it) and then:
+
+| Key   | Action       |
+| ----- | ------------ |
+| Space | Play / pause |
+| R     | Randomize    |
+| F     | Fullscreen   |
+
+They only work while the canvas has focus, so typing in the editor never triggers them. Ctrl+Z / Ctrl+Y undo and
+redo inside the editor. Every button and input shows a focus ring when used from the keyboard, and with the
+system setting "reduce motion" the page starts paused (press Play) and skips flashes and fades.
 
 ### Named values (keeping big programs readable)
 
@@ -50,6 +65,52 @@ for every name you have set). Steps run top to bottom and a name takes the type 
 (`Big Ring` = `big_ring`). A `set` that is empty, badly named, repeated, or outside final color, and a
 `get` of a name that is not set above it, show a warning on the block and fall back to a safe value
 (`0.0`, or "skipped") so the GLSL is always valid.
+
+## Browser support and safety
+
+**Browser support.** Needs WebGL2: current Chrome, Edge, Firefox, and Safari 15+. Without WebGL2 the editor
+still loads and the Code panel still shows the generated GLSL, but no picture is drawn and a message says so.
+If the graphics card is reset (`webglcontextlost`) the picture pauses and comes back by itself. Touch works:
+one finger moves/presses `mouse`, extra fingers are ignored. The drawing buffer is capped at 2 device pixels per
+CSS pixel; the **Quality** button lowers it further, and it drops one step by itself if frames stay slow for
+about 2 seconds.
+
+**Raw GLSL can freeze your computer.** The **raw shader** block (Advanced) sends your text to the graphics
+card exactly as typed. An endless loop (`while (true) {}`) or a very heavy shader can freeze the tab or even the
+screen, and a normal reload would bring the same program back. Protections, none of which can stop a running
+loop themselves:
+
+- _Safe boot._ Before a restored, shared or edited program first runs, a "booting" flag is saved. After it has
+  drawn 30 frames the flag is cleared. If the page starts and the flag is still there, the last program never
+  got going: it is **not** run again, the starter example is loaded instead, a notice explains, and the program
+  is kept under **Examples → Recovered program** (plus **Recovered: previous save** if an older autosave was
+  replaced). Only the most recent recovery is kept. Opening it asks first.
+- _Share links._ A link that contains raw GLSL asks for confirmation before running. Pasting a share link into
+  an already open tab (the `hashchange` event) loads it the same way; this one can be undone.
+- _Limits._ Loaded programs (links, autosave) are limited to 2000 blocks and a nesting depth of 64; links to
+  200,000 characters and 2 MB of decoded data. Bigger input is rejected with a message.
+- The one-line **GLSL vec3** block has `/* */` and `//` comments, `;`, braces and `#` removed, and falls back to
+  black if parentheses do not match.
+
+**Several tabs.** If another tab saves, this tab stops autosaving (so it cannot silently erase that work) and
+shows a notice: reload to use the other version, or press "Keep saving here". Share/Undo still work.
+
+**Share size.** A link holds the whole program (compressed): about 1 kB per 10 blocks. Links longer than about
+8000 characters may be cut off by chat apps; the hard limit is 200,000 characters. If copying is blocked a small
+dialog shows the link to copy by hand.
+
+**What is stored (localStorage).**
+
+| Key                       | Content                                                      |
+| ------------------------- | ------------------------------------------------------------ |
+| `warp-drive:workspace:v1` | Autosave of your blocks.                                     |
+| `warp-drive:booting:v1`   | Present while a new program has not yet proven it can draw.  |
+| `warp-drive:recovery:v1`  | The program that failed to start (and the save it replaced). |
+| `warp-drive:quality:v1`   | Render scale (1, 0.75 or 0.5).                               |
+
+**Reset.** Stuck on something? Open the browser console and run `localStorage.clear()` (or delete just the keys
+above in DevTools → Application → Local Storage), then reload. The **Reset** button only restores the starter
+example; the page also recovers on its own after a freeze.
 
 ## How it works
 
@@ -83,10 +144,11 @@ src/fields/                custom Blockly fields (slider number, colour picker, 
 src/blockly/               Blockly glue: workspace.js, generator.js, randomize.js, warnings.js
 src/glsl/                  types.js (type system), names.js (named values), codegen.js, helpers.js (GLSL helper functions),
                            template.js (shader wrapper, error line mapping), fullscreen.vert
-src/renderer/              Renderer (WebGL2 loop, uniforms), program.js (compile/link), mouse.js
+src/renderer/              Renderer (WebGL2 loop, uniforms, context loss), NullRenderer (no WebGL2), program.js (compile/link),
+                           mouse.js (iMouse + pointer tracking), quality.js (render scale), timing.js (frame clock, watchdogs)
 src/examples/              one JSON file per example + index.js loader
-src/persistence/           autosave (storage.js), URL sharing (share.js, codec.js), validation
-src/ui/                    small DOM modules: status bar, code panel, playback, fullscreen, ...
+src/persistence/           autosave (storage.js, autosave.js), safe boot (boot-guard.js), settings, URL sharing (share.js, codec.js), validation (validate.js)
+src/ui/                    small DOM modules: status bar, notice, code panel, playback, quality, share dialog, shortcuts, ...
 src/util/                  debounce
 ```
 
@@ -120,7 +182,7 @@ To add a whole category: create `src/blocks/yourthing.js` exporting a block modu
 ### Add a helper or transform function
 
 GLSL helpers live in `src/glsl/helpers.js` as named source snippets (prefix `wd`). In a generator call
-`ctx.useHelper("wdName")`; it is emitted once, before `mainImage`, only if some block uses it. Use
+`ctx.useHelper("wdName")`; it is emitted once, before `mainImage`, only if some block uses it, in declaration order. A helper that calls another helper lists it in `HELPER_DEPS` (`{ wdOuter: ["wdInner"] }`); dependencies are emitted first. Use
 helpers instead of repeating a sub-expression, or when GLSL would be undefined for some inputs
 (division by zero, `normalize(0)`, and so on). Transform blocks (`src/blocks/transforms.js`) take a
 `vec2` and return a `vec2`; unconnected position inputs default to `uv`.

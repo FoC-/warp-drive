@@ -1,4 +1,4 @@
-import { Renderer } from "./renderer/index.js";
+import { createRenderer } from "./renderer/index.js";
 import { createWorkspace } from "./blockly/workspace.js";
 import { generateProgram } from "./blockly/generator.js";
 import { updateWarnings } from "./blockly/warnings.js";
@@ -8,20 +8,40 @@ import { createCodePanel } from "./ui/code-panel.js";
 import { createPlaybackButton } from "./ui/playback.js";
 import { createFullscreenButton } from "./ui/fullscreen.js";
 import { createHistoryButtons } from "./ui/history.js";
+import { createQualityButton } from "./ui/quality.js";
+import { createShareDialog } from "./ui/share-dialog.js";
+import { createNotice } from "./ui/notice.js";
+import { createCanvasShortcuts } from "./ui/shortcuts.js";
 import { bindButton } from "./ui/button.js";
 import { copyText } from "./ui/clipboard.js";
 import { defaultExample, examples } from "./examples/index.js";
-import { createStorage } from "./persistence/storage.js";
+import { STORAGE_KEY, createStorage } from "./persistence/storage.js";
+import { createAutosave } from "./persistence/autosave.js";
+import { RECOVERY_NAME, createBootGuard } from "./persistence/boot-guard.js";
+import { createSettings } from "./persistence/settings.js";
 import { buildShareUrl, readShareHash } from "./persistence/share.js";
-import { debounce } from "./util/debounce.js";
+import { qualityLabel } from "./renderer/quality.js";
 
 const $ = (id) => document.getElementById(id);
+
 const EMPTY_STATE = { blocks: { languageVersion: 0, blocks: [] } };
 const AUTOSAVE_DELAY_MS = 400;
+/** Share links longer than this may be cut off by chat apps. */
+const LONG_LINK_CHARS = 8000;
+
+const RAW_SHARE_WARNING =
+  "This shared program contains raw GLSL code. Code like that goes straight to your graphics card, " +
+  "and a mistake in it can freeze this page or your computer.\n\nRun it anyway?";
+const RISKY_RECOVERY_WARNING =
+  "This program stopped the page from starting last time and may freeze it again. Open it anyway?";
 
 const status = createStatusBar($("status"));
+const notice = createNotice($("notice"));
 const storage = createStorage();
-const disposers = [];
+const guard = createBootGuard();
+const settings = createSettings();
+const disposers = [notice.dispose];
+
 /** A message to show after the next successful compile (e.g. "Loaded shared link"). */
 let pendingNote = null;
 
@@ -33,21 +53,33 @@ const codePanel = createCodePanel({
 });
 disposers.push(codePanel.dispose);
 
-let renderer;
-try {
-  renderer = new Renderer($("canvas"));
-} catch (err) {
-  status.setError(err.message);
-  throw err;
+/** @type {ReturnType<typeof createQualityButton> | undefined} */
+let qualityButton;
+const renderer = createRenderer($("canvas"), {
+  quality: settings.loadQuality(),
+  // The program drew enough frames: it did not hang the GPU, so the "booting" flag can go.
+  onStable: () => guard.disarm(),
+  onContextLost: () =>
+    status.setInfo("The graphics card was reset. Waiting for the browser to bring the picture back…"),
+  onContextRestored: ({ suspect }) => {
+    if (suspect) recoverFromBadProgram("The graphics card was reset while your program was starting.");
+    else status.setOk("Graphics restored");
+  },
+  onQualityChange: (scale, { auto }) => {
+    settings.saveQuality(scale);
+    qualityButton?.sync();
+    if (auto) status.setInfo(`Things were running slowly, so picture quality is now ${qualityLabel(scale)}.`);
+  },
+});
+if (!renderer.supported) {
+  // The editor and the Code panel still work; only the picture is missing.
+  $("no-webgl").hidden = false;
+  for (const id of ["playback", "quality", "fullscreen"]) $(id).hidden = true;
 }
+// Reduced motion: start with a still picture; the Play button is right there.
+if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) renderer.pause();
 renderer.start();
 disposers.push(() => renderer.dispose());
-
-const saveSoon = debounce(() => {
-  const result = storage.save(editor.serialize());
-  if (!result.ok) status.setInfo(result.error);
-}, AUTOSAVE_DELAY_MS);
-disposers.push(() => saveSoon.cancel());
 
 let lastGlsl = null;
 
@@ -55,30 +87,77 @@ let lastGlsl = null;
  * THE refresh path: every source of change (editing, undo, redo, randomize, examples, tidy,
  * share links) ends up here. Generates GLSL from the blocks, updates block warnings, the code
  * panel, the canvas and the status line, and autosaves. A failed compile keeps the last good frame.
+ * Never throws: an unexpected error becomes a friendly status message.
+ * @returns {"ok" | "shader-error" | "crashed"} "crashed": the blocks could not be turned into code at all
  */
 function compile(workspace) {
-  const { glsl, diagnostics } = generateProgram(workspace);
-  updateWarnings(workspace, diagnostics);
-  saveSoon();
-  if (glsl === lastGlsl && !pendingNote) return; // nothing new to show (e.g. blocks were only moved)
+  let glsl;
+  try {
+    const program = generateProgram(workspace);
+    glsl = program.glsl;
+    updateWarnings(workspace, program.diagnostics);
+  } catch (err) {
+    console.error("Could not generate code:", err);
+    status.setError(`Something went wrong while turning the blocks into code (${err.message}). Try Undo, or Reset.`);
+    return "crashed";
+  }
+  autosave.schedule();
+  if (glsl === lastGlsl && !pendingNote) return "ok"; // nothing new to show (e.g. blocks were only moved)
   lastGlsl = glsl;
   codePanel.setCode(glsl);
-  const result = renderer.setMainImage(glsl);
+  if (!renderer.supported) {
+    status.setInfo("This browser can't run shaders, but the generated code is in the Code panel.");
+    pendingNote = null;
+    return "ok";
+  }
+  // Safe boot: remember what is about to run; cleared once it has drawn a few frames.
+  guard.arm(editor.serialize());
+  let result;
+  try {
+    result = renderer.setMainImage(glsl);
+  } catch (err) {
+    console.error("Renderer failed:", err);
+    result = { ok: false, error: `The picture could not be updated (${err.message}).` };
+  }
   if (result.ok) {
     status.setOk(pendingNote ? `Shader compiled OK · ${pendingNote}` : undefined);
     pendingNote = null;
-  } else {
-    status.setError(result.error);
+    return "ok";
   }
+  // The previous program keeps running; if it is already proven, nothing is left to watch.
+  if (renderer.stable) guard.disarm();
+  status.setError(result.error);
+  return "shader-error";
 }
 
 const editor = createWorkspace($("blockly-root"), compile);
 const { workspace } = editor;
 disposers.push(editor.dispose);
 
+const autosave = createAutosave({
+  storage,
+  key: STORAGE_KEY,
+  getState: () => editor.serialize(),
+  delayMs: AUTOSAVE_DELAY_MS,
+  onError: (message) => status.setInfo(message),
+  onConflict: () =>
+    notice.show(
+      "Another Warp Drive tab saved a different program, so this tab stopped autosaving to avoid erasing it. " +
+        "Reload this tab to use the other version, or keep saving from here (that replaces the other version).",
+      {
+        label: "Keep saving here",
+        onDismiss: () => {
+          autosave.takeOver();
+          autosave.schedule();
+        },
+      }
+    ),
+});
+disposers.push(autosave.dispose);
+
 /**
  * Load a serialized state and compile it immediately (no debounce wait).
- * @returns {boolean} false if Blockly rejected the state
+ * @returns {boolean} false if the state was rejected (too big, unknown blocks) or could not be compiled to code
  */
 function loadState(state, options) {
   try {
@@ -87,50 +166,151 @@ function loadState(state, options) {
     console.error("Could not load workspace:", err);
     return false;
   }
-  compile(workspace);
-  return true;
+  return compile(workspace) !== "crashed";
 }
 
 const loadExample = (example) => loadState(example.workspace);
 
-/** Pick what to show at startup: share link, then autosave, then the starter example. */
+/** Show the recovery slot (if any) as extra entries at the end of the Examples menu. */
+function refreshRecoveryMenu() {
+  const recovery = guard.recovery();
+  const extras = [];
+  if (recovery?.suspect) {
+    extras.push({
+      id: "recovery-suspect",
+      name: `⚠ ${RECOVERY_NAME} (didn't start)`,
+      workspace: recovery.suspect,
+      risky: true,
+    });
+  }
+  if (recovery?.previous) {
+    extras.push({ id: "recovery-previous", name: "Recovered: previous save", workspace: recovery.previous });
+  }
+  examplesMenu.setExtras(extras);
+}
+
+/**
+ * A program refused to start (or reset the GPU): park it in the recovery slot, show the starter.
+ * @param {string} reason
+ * @param {{ suspect?: object | null, previous?: object | null }} [programs] defaults to what is on screen
+ */
+function recoverFromBadProgram(reason, programs = { suspect: editor.serialize() }) {
+  guard.quarantine(programs.suspect ?? null, programs.previous ?? null);
+  guard.disarm();
+  loadExample(defaultExample);
+  refreshRecoveryMenu();
+  notice.show(
+    `${reason} We loaded the starter instead. Your program is saved as “${RECOVERY_NAME}” in the Examples menu if you want to look.`
+  );
+}
+
+/**
+ * Apply a successfully decoded share link.
+ * @returns {boolean} true if it was loaded
+ */
+function openShared(shared, options) {
+  if (shared.hasRaw && !confirm(RAW_SHARE_WARNING)) return false;
+  if (!loadState(shared.state, options)) return false;
+  pendingNote = options?.keepUndo ? "loaded shared link (Undo brings your blocks back)" : "loaded shared link";
+  compile(workspace);
+  return true;
+}
+
+/** Remove the share data from the address bar so reloads use the autosave. */
+const dropHash = () => history.replaceState(null, "", location.pathname + location.search);
+
+/** Pick what to show at startup: starter after a failed start, else share link, autosave, starter. */
 async function restoreInitialWorkspace() {
+  const interrupted = guard.interrupted();
   const shared = await readShareHash(location.hash);
+  if (shared) dropHash();
+  const saved = storage.load();
+
+  if (interrupted) {
+    // Last time a program never got to draw a frame: do not run anything restored this time.
+    const savedState = saved?.ok ? saved.state : null;
+    const suspect = interrupted.state ?? savedState;
+    const sameAsSuspect = JSON.stringify(savedState) === JSON.stringify(suspect);
+    storage.clear();
+    recoverFromBadProgram("Your last program didn't start.", {
+      suspect,
+      previous: sameAsSuspect ? null : savedState,
+    });
+    if (shared)
+      notice.show(
+        "Your last program didn't start, so we loaded the starter. The shared link was skipped too; paste it again to open it."
+      );
+    return;
+  }
+
   if (shared) {
-    // Drop the hash so later edits/reloads use the autosave instead of this link.
-    history.replaceState(null, "", location.pathname + location.search);
-    if (shared.ok && loadState(shared.state)) {
-      pendingNote = "loaded shared link";
+    if (shared.ok) {
+      if (openShared(shared)) return;
+      pendingNote = "shared link was not opened";
+    } else {
+      pendingNote = `shared link could not be opened (${shared.error})`;
+    }
+  }
+
+  if (saved?.ok) {
+    if (loadState(saved.state)) {
+      pendingNote ??= "restored your last session";
       compile(workspace);
       return;
     }
-    pendingNote = `shared link could not be opened (${shared.ok ? "invalid blocks" : shared.error})`;
-  }
-
-  const saved = storage.load();
-  if (saved?.ok && loadState(saved.state)) {
-    pendingNote ??= "restored your last session";
-    compile(workspace);
-    return;
-  }
-  if (saved) {
+    guard.quarantine(saved.state); // keep it: do not destroy what we could not open
+    pendingNote ??= `saved work could not be opened (kept as “${RECOVERY_NAME}”); started from the example`;
+  } else if (saved) {
     storage.clear();
-    pendingNote ??= `${saved.ok ? "saved work could not be opened" : saved.error}; started from the example`;
+    pendingNote ??= `${saved.error}; started from the example`;
   }
   loadExample(defaultExample);
+  refreshRecoveryMenu();
 }
 
+/** A share link was pasted into this already-open tab. */
+async function onHashChange() {
+  const shared = await readShareHash(location.hash);
+  if (!shared) return;
+  dropHash();
+  if (!shared.ok) {
+    status.setInfo(`Shared link could not be opened (${shared.error})`);
+    return;
+  }
+  if (!openShared(shared, { keepUndo: true })) status.setInfo("The shared link was not opened.");
+}
+window.addEventListener("hashchange", onHashChange);
+disposers.push(() => window.removeEventListener("hashchange", onHashChange));
+
 // --- toolbar ---
+
+const examplesMenu = createExamplesMenu($("examples"), examples, (example) => {
+  if (example.risky && !confirm(RISKY_RECOVERY_WARNING)) return;
+  loadExample(example);
+});
+const playback = createPlaybackButton($("playback"), renderer);
+qualityButton = createQualityButton($("quality"), renderer);
+const shareDialog = createShareDialog($("share-dialog"));
+
+function randomize() {
+  pendingNote = "randomized (Undo brings it back)";
+  editor.randomize();
+  compile(workspace);
+}
+
 disposers.push(
-  createExamplesMenu($("examples"), examples, loadExample).dispose,
-  createPlaybackButton($("playback"), renderer).dispose,
+  examplesMenu.dispose,
+  playback.dispose,
+  qualityButton.dispose,
+  shareDialog.dispose,
   createFullscreenButton($("fullscreen"), $("canvas-wrap")).dispose,
   createHistoryButtons({ undo: $("undo"), redo: $("redo") }, editor, () => compile(workspace)).dispose,
-  bindButton($("randomize"), () => {
-    pendingNote = "randomized (Undo brings it back)";
-    editor.randomize();
-    compile(workspace);
+  createCanvasShortcuts($("canvas"), {
+    togglePause: playback.toggle,
+    randomize,
+    fullscreen: () => $("fullscreen").click(),
   }).dispose,
+  bindButton($("randomize"), randomize).dispose,
   bindButton($("tidy"), () => workspace.cleanUp()).dispose,
   bindButton($("new"), () => {
     if (confirm("Remove all blocks?")) loadState(EMPTY_STATE);
@@ -144,13 +324,21 @@ disposers.push(
     $("share"),
     async () => {
       const url = await buildShareUrl(location.origin + location.pathname + location.search, editor.serialize());
-      if (await copyText(url)) status.setInfo(`Link copied (${url.length} characters)`);
-      else prompt("Copy this link:", url);
+      if (await copyText(url)) {
+        status.setInfo(
+          url.length > LONG_LINK_CHARS
+            ? `Link copied (${url.length} characters). It is long; some chat apps may cut it off.`
+            : `Link copied (${url.length} characters)`
+        );
+      } else {
+        shareDialog.show(url);
+      }
     },
     (err) => status.setInfo(`Could not create a link: ${err.message}`)
   ).dispose
 );
 
+refreshRecoveryMenu();
 await restoreInitialWorkspace();
 
 // Release GPU/DOM resources when Vite hot-reloads this module.

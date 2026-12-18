@@ -4,7 +4,7 @@ import { listen } from "./dom.js";
  * Pause / Play button for the renderer.
  * @param {HTMLButtonElement} button
  * @param {{ pause: () => void, resume: () => void, paused: boolean }} renderer
- * @returns {{ dispose: () => void }}
+ * @returns {{ toggle: () => void, sync: () => void, dispose: () => void }}
  */
 export function createPlaybackButton(button, renderer) {
   const sync = () => {
@@ -12,10 +12,11 @@ export function createPlaybackButton(button, renderer) {
     button.setAttribute("aria-pressed", String(renderer.paused));
   };
   sync();
-  const off = listen(button, "click", () => {
+  const toggle = () => {
     if (renderer.paused) renderer.resume();
     else renderer.pause();
     sync();
-  });
-  return { dispose: off };
+  };
+  const off = listen(button, "click", toggle);
+  return { toggle, sync, dispose: off };
 }

@@ -23,17 +23,30 @@
         <button id="code-toggle" class="topbar-button" aria-expanded="false" aria-controls="code-panel">Code</button>
       </div>
     </header>
+    <div id="notice" class="notice" role="status" hidden>
+      <span data-notice-text></span>
+      <button data-notice-close class="topbar-button" aria-label="Dismiss this message">OK</button>
+    </div>
     <main class="split">
       <section class="pane pane-blocks" aria-label="Block editor">
         <div id="blockly-root" class="blockly-root"></div>
       </section>
       <section class="pane pane-preview" aria-label="Preview">
         <div id="canvas-wrap" class="canvas-wrap">
-          <canvas id="canvas"></canvas>
+          <canvas
+            id="canvas"
+            tabindex="0"
+            aria-label="Shader preview. Keys: Space plays or pauses, R randomizes, F toggles fullscreen."
+          ></canvas>
+          <div id="no-webgl" class="no-webgl" role="alert" hidden>
+            <p>This browser can't run shaders.</p>
+            <p>Try Chrome, Edge, Firefox or Safari 15+. You can still build with blocks and see the code.</p>
+          </div>
           <div class="canvas-controls">
             <button id="playback" class="topbar-button" aria-pressed="false" title="Pause or resume the animation">
               Pause
             </button>
+            <button id="quality" class="topbar-button" title="Picture sharpness: lower is faster">Quality 1x</button>
             <button id="fullscreen" class="topbar-button" title="Show the canvas full screen">Fullscreen</button>
           </div>
         </div>
@@ -47,6 +60,15 @@
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </section>
     </main>
+    <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
+      <h2 id="share-title">Copy this link</h2>
+      <p>Your browser would not copy it automatically. Select the link and copy it.</p>
+      <textarea data-share-url readonly rows="5" aria-label="Share link"></textarea>
+      <div class="dialog-buttons">
+        <button data-share-copy class="topbar-button">Copy</button>
+        <button data-share-close class="topbar-button">Close</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

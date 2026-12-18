@@ -33,6 +33,22 @@ describe("raw GLSL blocks", () => {
     expect(cleanExpression("   ")).toBe("vec3(0.0)");
   });
 
+  it("strips block comments and break-out characters from expressions", () => {
+    expect(cleanExpression("vec3(1.0) /* hi */ * 2.0")).toBe("vec3(1.0) * 2.0");
+    expect(cleanExpression("vec3(1.0) /* never closed")).toBe("vec3(1.0)");
+    expect(cleanExpression("vec3(1.0); while(true){}")).toBe("vec3(1.0) while(true)");
+    expect(cleanExpression("#define X 1 vec3(1.0)")).toBe("define X 1 vec3(1.0)");
+    // Unbalanced parentheses could close the generated code's own parenthesis.
+    expect(cleanExpression("vec3(1.0)) + (vec3(2.0)")).toBe("vec3(0.0)");
+    expect(cleanExpression("vec3(1.0")).toBe("vec3(0.0)");
+  });
+
+  it("warns about the risk in the raw block tooltips", () => {
+    const ws = new Blockly.Workspace();
+    expect(String(ws.newBlock("raw_glsl_shader").tooltip)).toMatch(/FREEZE/);
+    ws.dispose();
+  });
+
   it("a raw shader block is passed through verbatim (so error lines match)", () => {
     const code = "void mainImage(out vec4 c, in vec2 p) {\n  c = vec4(1.0);\n}";
     expect(gen([{ type: "raw_glsl_shader", fields: { CODE: code } }])).toBe(code);

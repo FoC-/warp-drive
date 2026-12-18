@@ -13,18 +13,35 @@ export const RAW_SHADER_DEFAULT = `void mainImage(out vec4 fragColor, in vec2 fr
   fragColor = vec4(col, 1.0);
 }`;
 
+const SAFE_FALLBACK = "vec3(0.0)";
+
+/** True if every "(" has a matching ")" and no ")" comes first. */
+function parenthesesBalanced(text) {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === "(") depth++;
+    else if (ch === ")" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 /**
  * Turn a one-line GLSL expression typed by the user into something safe to embed in
- * parentheses: drop // comments (they would swallow the closing paren) and newlines.
+ * parentheses: drop comments (a `//` would swallow the closing paren, a `/*` the rest of the
+ * program), newlines, and characters that could break out of an expression (`;`, braces, `#`).
+ * Unbalanced parentheses fall back to `vec3(0.0)`. (A raw *shader* block is not cleaned at all.)
  * @param {string} text
  * @returns {string}
  */
 export function cleanExpression(text) {
   const cleaned = String(text ?? "")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/\/\*[\s\S]*$/, " ") // unterminated block comment
     .replace(/\/\/.*$/gm, "")
+    .replace(/[;{}#]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned === "" ? "vec3(0.0)" : cleaned;
+  return cleaned === "" || !parenthesesBalanced(cleaned) ? SAFE_FALLBACK : cleaned;
 }
 
 /**
@@ -40,7 +57,8 @@ export const advanced = {
       args0: [{ type: "field_input", name: "EXPR", text: RAW_EXPR_DEFAULT }],
       output: VEC3,
       colour: COLOUR.advanced,
-      tooltip: "Advanced: a GLSL expression that gives a vec3. You can use fragCoord, iTime, iResolution and iMouse.",
+      tooltip:
+        "Advanced: a GLSL expression that gives a vec3. You can use fragCoord, iTime, iResolution and iMouse. Comments, semicolons and braces are removed. Raw code goes to the graphics card as typed.",
     },
     {
       type: "raw_glsl_shader",
@@ -48,7 +66,7 @@ export const advanced = {
       args0: [{ type: "field_code_text", name: "CODE", text: RAW_SHADER_DEFAULT }],
       colour: COLOUR.advanced,
       tooltip:
-        "Advanced: a whole Shadertoy mainImage function. Replaces the other blocks as the program (like Final color).",
+        "ADVANCED, CAN FREEZE YOUR COMPUTER: a whole Shadertoy mainImage function, sent to the graphics card exactly as typed. A mistake such as an endless loop can freeze this page or your screen. Replaces the other blocks as the program (like Final color).",
     },
   ],
   generators: {

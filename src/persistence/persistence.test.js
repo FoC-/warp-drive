@@ -49,7 +49,7 @@ describe("share links", () => {
   it("round-trips through a URL hash", async () => {
     const url = await buildShareUrl("http://x/app", state);
     expect(url.startsWith("http://x/app#s=")).toBe(true);
-    expect(await readShareHash(url.slice(url.indexOf("#")))).toEqual({ ok: true, state });
+    expect(await readShareHash(url.slice(url.indexOf("#")))).toEqual({ ok: true, state, hasRaw: false });
   });
 
   it("ignores unrelated hashes and reports bad ones", async () => {
@@ -66,7 +66,7 @@ describe("storage", () => {
     const s = createStorage(fakeStorage());
     expect(s.load()).toBeNull();
     expect(s.save(state)).toEqual({ ok: true });
-    expect(s.load()).toEqual({ ok: true, state });
+    expect(s.load()).toEqual({ ok: true, state, hasRaw: false });
   });
 
   it("reports corrupt, wrong-shaped and oversized data instead of throwing", () => {

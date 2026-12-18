@@ -1,4 +1,4 @@
-import { isWorkspaceState } from "./validate.js";
+import { validateWorkspaceState } from "./validate.js";
 
 export const STORAGE_KEY = "warp-drive:workspace:v1";
 /** Refuse to store or load anything larger than this many characters. */
@@ -28,7 +28,7 @@ export function createStorage(storage = globalThis.localStorage, key = STORAGE_K
     },
 
     /**
-     * @returns {{ ok: true, state: object } | { ok: false, error: string } | null}
+     * @returns {{ ok: true, state: object, hasRaw: boolean } | { ok: false, error: string } | null}
      *   null when nothing is saved; `ok: false` when the saved data is unusable.
      */
     load() {
@@ -42,9 +42,10 @@ export function createStorage(storage = globalThis.localStorage, key = STORAGE_K
       if (text.length > MAX_STORED_LENGTH) return { ok: false, error: "Saved work is too large" };
       try {
         const state = JSON.parse(text);
-        return isWorkspaceState(state)
-          ? { ok: true, state }
-          : { ok: false, error: "Saved work is not a valid workspace" };
+        const check = validateWorkspaceState(state);
+        return check.ok
+          ? { ok: true, state, hasRaw: check.hasRaw }
+          : { ok: false, error: `Saved work is not usable: ${check.error}` };
       } catch {
         return { ok: false, error: "Saved work is corrupt" };
       }

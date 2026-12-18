@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { centreUntouched, createMouseState, mouseDown, mouseMove, mouseUp, toCanvasCoords } from "./mouse.js";
+import {
+  centreUntouched,
+  createMouseState,
+  createPointerTracker,
+  mouseDown,
+  mouseMove,
+  mouseUp,
+  toCanvasCoords,
+} from "./mouse.js";
 
 describe("mouse state", () => {
   it("follows the pointer while the button is up, without marking a click", () => {
@@ -37,5 +45,48 @@ describe("toCanvasCoords", () => {
     const rect = { left: 10, top: 20, width: 100, height: 50 };
     const p = toCanvasCoords(60, 30, rect, { width: 200, height: 100 });
     expect(p).toEqual({ x: 100, y: 80 });
+  });
+});
+
+describe("pointer tracker (touch and multi-touch)", () => {
+  const down = (id, primary = true) => ({ pointerId: id, isPrimary: primary });
+
+  it("presses on down and releases on up", () => {
+    const state = createMouseState();
+    const tracker = createPointerTracker(state);
+    expect(tracker.handle("pointerdown", down(1), 10, 20)).toBe(true);
+    expect(state.z).toBeGreaterThan(0);
+    expect(tracker.handle("pointerup", down(1), 10, 20)).toBe(true);
+    expect(state.z).toBeLessThan(0);
+  });
+
+  it("ignores non-primary pointers (a second finger)", () => {
+    const state = createMouseState();
+    const tracker = createPointerTracker(state);
+    tracker.handle("pointerdown", down(1), 10, 20);
+    expect(tracker.handle("pointerdown", down(2, false), 99, 99)).toBe(false);
+    expect(tracker.handle("pointermove", down(2, false), 99, 99)).toBe(false);
+    expect(tracker.handle("pointerup", down(2, false), 99, 99)).toBe(false);
+    expect(state).toMatchObject({ x: 10, y: 20 });
+    expect(state.z).toBeGreaterThan(0); // still held by finger 1
+  });
+
+  it("releases on pointercancel and does not flicker on a stray second release", () => {
+    const state = createMouseState();
+    const tracker = createPointerTracker(state);
+    tracker.handle("pointerdown", down(1), 5, 5);
+    expect(tracker.handle("pointercancel", down(1), 5, 5)).toBe(true);
+    expect(state.z).toBeLessThan(0);
+    const before = { ...state };
+    expect(tracker.handle("pointerup", down(1), 5, 5)).toBe(false); // already released
+    expect(state).toEqual(before);
+  });
+
+  it("an unrelated pointer's cancel cannot release the button", () => {
+    const state = createMouseState();
+    const tracker = createPointerTracker(state);
+    tracker.handle("pointerdown", down(1), 5, 5);
+    expect(tracker.handle("pointercancel", down(7), 5, 5)).toBe(false);
+    expect(state.z).toBeGreaterThan(0);
   });
 });
