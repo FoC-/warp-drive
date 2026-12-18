@@ -1,0 +1,125 @@
+{
+  "title": "Gooey blobs",
+  "summary": "gooey join = lava",
+  "explain": "Gooey join blends two shapes like melting wax. Make K bigger for a stickier blend.",
+  "order": 10,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_smooth_union",
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "shape_circle",
+                      "inputs": {
+                        "P": {
+                          "block": {
+                            "type": "tf_translate",
+                            "inputs": {
+                              "X": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": -0.25
+                                  }
+                                }
+                              },
+                              "Y": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "R": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.25
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "shape_circle",
+                      "inputs": {
+                        "P": {
+                          "block": {
+                            "type": "tf_translate",
+                            "inputs": {
+                              "X": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.25
+                                  }
+                                }
+                              },
+                              "Y": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "R": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.25
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "K": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.3
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ff6b81"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.02
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -12,8 +12,12 @@ export function createFullscreenButton(button, target) {
     return { dispose() {} };
   }
   const sync = () => {
-    button.textContent = document.fullscreenElement === target ? "Exit fullscreen" : "Fullscreen";
+    const on = document.fullscreenElement === target;
+    button.textContent = on ? "🗗" : "⛶";
+    button.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+    button.title = on ? "Exit fullscreen (F)" : "Fullscreen (F)";
   };
+  sync();
   const offs = [
     listen(button, "click", () => {
       if (document.fullscreenElement) document.exitFullscreen();

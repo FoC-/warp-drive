@@ -1,5 +1,5 @@
 import { FLOAT } from "../glsl/types.js";
-import { ANY, COLOUR, anyInput, blockDef, shadowNumber, toolboxBlock, typed } from "./def.js";
+import { ANY, anyInput, blockDef, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed } from "./def.js";
 
 const dropdown = (name, options) => ({
   type: "field_dropdown",
@@ -33,7 +33,7 @@ export const math = {
       ],
       inputsInline: true,
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "Arithmetic. Dividing by zero is safe.",
     },
     {
@@ -48,7 +48,7 @@ export const math = {
       ],
       inputsInline: true,
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "Apply a math function to every component",
     },
     {
@@ -64,7 +64,7 @@ export const math = {
       ],
       inputsInline: true,
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "min, max, power or remainder",
     },
     blockDef({
@@ -76,7 +76,7 @@ export const math = {
         ["max", anyInput("HI")],
       ],
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "Keep a value inside a range",
     }),
     blockDef({
@@ -88,7 +88,7 @@ export const math = {
         ["amount", anyInput("T")],
       ],
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "Blend from the first value (amount 0) to the second (amount 1)",
     }),
     blockDef({
@@ -100,7 +100,7 @@ export const math = {
         ["at", anyInput("X")],
       ],
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "Smooth 0-to-1 ramp between two edges",
     }),
     {
@@ -108,7 +108,7 @@ export const math = {
       message0: "length of %1",
       args0: [anyInput("A")],
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.math,
       tooltip: "Distance from zero",
     },
     {
@@ -117,7 +117,7 @@ export const math = {
       args0: [anyInput("A"), anyInput("B")],
       inputsInline: true,
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.math,
       tooltip: "Distance between two points",
     },
     {
@@ -126,7 +126,7 @@ export const math = {
       args0: [anyInput("A"), anyInput("B")],
       inputsInline: true,
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.math,
       tooltip: "Dot product",
     },
     {
@@ -134,7 +134,7 @@ export const math = {
       message0: "normalize %1",
       args0: [anyInput("A")],
       output: ANY,
-      colour: COLOUR.any,
+      style: STYLE.math,
       tooltip: "Scale a vector to length 1",
     },
   ],
@@ -196,7 +196,7 @@ export const math = {
   category: {
     kind: "category",
     name: "Math",
-    colour: String(COLOUR.any),
+    categorystyle: categoryStyleOf(STYLE.math),
     contents: [
       toolboxBlock("math_op", { A: shadowNumber(1), B: shadowNumber(2) }),
       toolboxBlock("math_fn1", { A: shadowNumber(0) }),

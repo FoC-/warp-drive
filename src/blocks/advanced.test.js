@@ -45,7 +45,8 @@ describe("raw GLSL blocks", () => {
 
   it("warns about the risk in the raw block tooltips", () => {
     const ws = new Blockly.Workspace();
-    expect(String(ws.newBlock("raw_glsl_shader").tooltip)).toMatch(/FREEZE/);
+    const tip = ws.newBlock("raw_glsl_shader").tooltip;
+    expect(String(typeof tip === "function" ? tip() : tip)).toMatch(/FREEZE/);
     ws.dispose();
   });
 

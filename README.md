@@ -42,6 +42,13 @@ Click a number to get a slider, click a color swatch to pick any color. Move the
 to move `mouse`; holding the button down makes `mouse pressed` 1. A program needs a **final color** block (or a **raw shader** block); with neither, a
 default gradient is shown. Extra final blocks show a warning because only the first is used.
 
+### Help, onboarding and recipes
+
+- First visit: a **Welcome, pilot!** dialog offers starter programs (reopen it from Help). A small **First flight** checklist tracks your first steps.
+- **Help (?)** opens a drawer: Start here, Blocks (what each block does, with "goes with" chips), Shader words, and **Recipes** (small block groups you can add to your workspace).
+- **Explain mode** (in the drawer): click any block, in the workspace or the toolbox, to see its help card. Hovering a block also shows a tooltip.
+- All wording lives in `src/help/content.js`; recipes are JSON files in `src/recipes/` (fragments, never a second Final color); block colours live in `src/blockly/theme.js`.
+
 ### Keyboard shortcuts
 
 Click the canvas (or Tab to it) and then:

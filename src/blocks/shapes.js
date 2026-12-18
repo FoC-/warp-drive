@@ -1,8 +1,6 @@
 import { FLOAT, VEC2, VEC3 } from "../glsl/types.js";
 import { UV_CODE } from "./inputs.js";
-import { blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
-
-const SHAPE_COLOUR = 330;
+import { blockDef, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed, valueInput } from "./def.js";
 
 /** Resolve the position input; unconnected means "the pixel's uv". */
 const position = (block, ctx) => ctx.input(block, "P", { type: VEC2, fallback: UV_CODE }).code;
@@ -11,9 +9,9 @@ const num = (block, ctx, name, fallback) => ctx.input(block, name, { type: FLOAT
 const P = valueInput("P", VEC2);
 const AT = ["position", P, ""];
 const shapeDef = (type, title, rows, tooltip, extra) =>
-  blockDef({ type, title, rows, output: FLOAT, colour: SHAPE_COLOUR, tooltip, ...extra });
+  blockDef({ type, title, rows, output: FLOAT, style: STYLE.shapes, tooltip, ...extra });
 /** A shape-to-color block (result is a vec3 colour). */
-const colorDef = (type, title, rows, tooltip) => shapeDef(type, title, rows, tooltip, { output: VEC3, colour: 20 });
+const colorDef = (type, title, rows, tooltip) => shapeDef(type, title, rows, tooltip, { output: VEC3 });
 
 /**
  * Shapes are signed distance functions: a Float that is negative inside the
@@ -171,7 +169,7 @@ export const shapes = {
   category: {
     kind: "category",
     name: "Shapes",
-    colour: String(SHAPE_COLOUR),
+    categorystyle: categoryStyleOf(STYLE.shapes),
     contents: [
       toolboxBlock("shape_circle", { R: shadowNumber(0.4) }),
       toolboxBlock("shape_box", { W: shadowNumber(0.5), H: shadowNumber(0.3) }),

@@ -1,6 +1,6 @@
 import "../fields/code-text.js";
 import { VEC3 } from "../glsl/types.js";
-import { COLOUR, typed } from "./def.js";
+import { categoryStyleOf, STYLE, typed } from "./def.js";
 
 /** Marker type for a block that is a complete shader. */
 export const SHADER = "Shader";
@@ -56,7 +56,7 @@ export const advanced = {
       message0: "GLSL vec3 %1",
       args0: [{ type: "field_input", name: "EXPR", text: RAW_EXPR_DEFAULT }],
       output: VEC3,
-      colour: COLOUR.advanced,
+      style: STYLE.advanced,
       tooltip:
         "Advanced: a GLSL expression that gives a vec3. You can use fragCoord, iTime, iResolution and iMouse. Comments, semicolons and braces are removed. Raw code goes to the graphics card as typed.",
     },
@@ -64,7 +64,7 @@ export const advanced = {
       type: "raw_glsl_shader",
       message0: "raw shader %1",
       args0: [{ type: "field_code_text", name: "CODE", text: RAW_SHADER_DEFAULT }],
-      colour: COLOUR.advanced,
+      style: STYLE.advanced,
       tooltip:
         "ADVANCED, CAN FREEZE YOUR COMPUTER: a whole Shadertoy mainImage function, sent to the graphics card exactly as typed. A mistake such as an endless loop can freeze this page or your screen. Replaces the other blocks as the program (like Final color).",
     },
@@ -76,7 +76,7 @@ export const advanced = {
   category: {
     kind: "category",
     name: "Advanced",
-    colour: COLOUR.advanced,
+    categorystyle: categoryStyleOf(STYLE.advanced),
     contents: [
       { kind: "block", type: "raw_glsl_expr" },
       { kind: "block", type: "raw_glsl_shader" },

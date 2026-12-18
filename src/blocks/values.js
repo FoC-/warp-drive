@@ -1,6 +1,6 @@
 import "../fields/slider-number.js";
 import { FLOAT, VEC2, VEC3, VEC4, component, glslName } from "../glsl/types.js";
-import { COLOUR, anyInput, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { anyInput, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed, valueInput } from "./def.js";
 import { toGlslFloat } from "./format.js";
 
 const COMPONENT_INDEX = { X: 0, Y: 1, Z: 2, W: 3 };
@@ -17,7 +17,7 @@ export const values = {
       message0: "%1",
       args0: [{ type: "field_slider_number", name: "VALUE", value: 1, min: -1000, max: 1000, precision: 0.01 }],
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.values,
       tooltip: "A number",
     },
     {
@@ -26,7 +26,7 @@ export const values = {
       args0: [valueInput("X"), valueInput("Y")],
       inputsInline: true,
       output: VEC2,
-      colour: COLOUR.vec2,
+      style: STYLE.values,
       tooltip: "A pair of numbers",
     },
     {
@@ -35,7 +35,7 @@ export const values = {
       args0: [valueInput("X"), valueInput("Y"), valueInput("Z")],
       inputsInline: true,
       output: VEC3,
-      colour: COLOUR.vec3,
+      style: STYLE.values,
       tooltip: "Three numbers; also usable as a color (red, green, blue)",
     },
     {
@@ -44,7 +44,7 @@ export const values = {
       args0: [valueInput("X"), valueInput("Y"), valueInput("Z"), valueInput("W")],
       inputsInline: true,
       output: VEC4,
-      colour: COLOUR.vec4,
+      style: STYLE.values,
       tooltip: "Four numbers; also usable as a color with alpha",
     },
     {
@@ -65,7 +65,7 @@ export const values = {
       ],
       inputsInline: true,
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.values,
       tooltip: "Pick one number out of a vector",
     },
   ],
@@ -84,7 +84,7 @@ export const values = {
   category: {
     kind: "category",
     name: "Values",
-    colour: String(COLOUR.float),
+    categorystyle: categoryStyleOf(STYLE.values),
     contents: [
       toolboxBlock("val_number"),
       toolboxBlock("val_vec2", { X: shadowNumber(0), Y: shadowNumber(0) }),

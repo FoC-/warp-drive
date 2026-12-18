@@ -1,0 +1,81 @@
+{
+  "title": "Rainbow rings",
+  "summary": "palette + length = rainbow rings",
+  "explain": "Length is the distance from the middle, so it is the same on a whole ring. A palette turns that number into a color. Time makes the rings travel.",
+  "order": 5,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "color_palette",
+          "inputs": {
+            "T": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "SUB"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "MUL"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "math_length",
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "in_uv"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "MUL"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "in_time"
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

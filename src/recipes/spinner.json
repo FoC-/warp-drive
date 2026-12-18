@@ -1,0 +1,77 @@
+{
+  "title": "Spinning frame",
+  "summary": "time + rotate = spin",
+  "explain": "Plug time into the angle of Rotate and the frame spins. Outline paints only the edge.",
+  "order": 8,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_outline",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_box",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_rotate",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "in_time"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "W": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.4
+                      }
+                    }
+                  },
+                  "H": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.4
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#22e4ff"
+                }
+              }
+            },
+            "T": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.03
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.01
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

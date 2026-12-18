@@ -1,0 +1,67 @@
+{
+  "title": "Color cycle",
+  "summary": "time + hue = color cycle",
+  "explain": "Hue is the position on the rainbow. Fract keeps it between 0 and 1, so the colors loop forever as time grows.",
+  "order": 11,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "color_hsv",
+          "inputs": {
+            "H": {
+              "block": {
+                "type": "math_fn1",
+                "fields": {
+                  "FN": "fract"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "MUL"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "in_time"
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.8
+                }
+              }
+            },
+            "V": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

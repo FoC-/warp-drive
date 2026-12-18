@@ -15,16 +15,25 @@ import { FLOAT, NUMERIC, checksFor } from "../glsl/types.js";
  * @property {object} category
  */
 
-/** Block colours (Blockly hues). One per value type, so connections are readable at a glance. */
-export const COLOUR = Object.freeze({
-  float: 210,
-  vec2: 150,
-  vec3: 20,
-  vec4: 290,
-  any: 260,
-  output: 0,
-  advanced: "#6b6b7a",
+/**
+ * Names of the Blockly block styles / category styles (defined once, in blockly/theme.js).
+ * Blocks say WHAT they are ("shapes"), the theme says what that looks like.
+ */
+export const STYLE = Object.freeze({
+  inputs: "wd_inputs",
+  values: "wd_values",
+  names: "wd_names",
+  transforms: "wd_transforms",
+  shapes: "wd_shapes",
+  math: "wd_math",
+  motion: "wd_motion",
+  color: "wd_color",
+  output: "wd_output",
+  advanced: "wd_advanced",
 });
+
+/** Category style name for a block style name ("wd_shapes" -> "wd_shapes_category"). */
+export const categoryStyleOf = (style) => `${style}_category`;
 
 /** Marker type for generator results that are statements rather than values. */
 export const STATEMENT = "Statement";

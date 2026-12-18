@@ -1,3 +1,6 @@
+import "@fontsource/nunito/400.css";
+import "@fontsource/nunito/600.css";
+import "@fontsource/nunito/800.css";
 import { createRenderer } from "./renderer/index.js";
 import { createWorkspace } from "./blockly/workspace.js";
 import { generateProgram } from "./blockly/generator.js";
@@ -21,6 +24,21 @@ import { RECOVERY_NAME, createBootGuard } from "./persistence/boot-guard.js";
 import { createSettings } from "./persistence/settings.js";
 import { buildShareUrl, readShareHash } from "./persistence/share.js";
 import { qualityLabel } from "./renderer/quality.js";
+import { FLAG_KEYS, createFlags } from "./persistence/flags.js";
+import { createHelpPanel } from "./ui/help-panel.js";
+import { createWelcomeDialog } from "./ui/welcome.js";
+import { createThumbnails } from "./ui/thumbnails.js";
+import { createChecklist, idsForEvent } from "./ui/checklist.js";
+import { createHintStrip } from "./ui/hint-strip.js";
+import { createIdleControls } from "./ui/idle-controls.js";
+import { createMobileNav } from "./ui/mobile.js";
+import { createLightspeed } from "./ui/lightspeed.js";
+import { attachExplain } from "./blockly/explain.js";
+import { insertRecipe } from "./blockly/recipes.js";
+import { recipes } from "./recipes/index.js";
+import { modules } from "./blocks/index.js";
+import { helpByCategory } from "./help/lookup.js";
+import { checklist as checklistItems, exampleBlurbs, welcomeExamples } from "./help/content.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,6 +58,7 @@ const notice = createNotice($("notice"));
 const storage = createStorage();
 const guard = createBootGuard();
 const settings = createSettings();
+const flags = createFlags();
 const disposers = [notice.dispose];
 
 /** A message to show after the next successful compile (e.g. "Loaded shared link"). */
@@ -132,6 +151,8 @@ function compile(workspace) {
 
 const editor = createWorkspace($("blockly-root"), compile);
 const { workspace } = editor;
+// Handy in the browser console while developing (not included in production builds).
+if (import.meta.env.DEV) globalThis.__warp = { workspace, editor, compile };
 disposers.push(editor.dispose);
 
 const autosave = createAutosave({
@@ -156,20 +177,38 @@ const autosave = createAutosave({
 disposers.push(autosave.dispose);
 
 /**
+ * Blockly reports the blocks of a freshly loaded program as "created" a moment later (from a timer,
+ * which browsers can delay a lot). Those are not the user dragging blocks, so the checklist ignores
+ * events until the "finished_loading" event that Blockly fires at the end of that load.
+ */
+let loading = false;
+
+/**
  * Load a serialized state and compile it immediately (no debounce wait).
  * @returns {boolean} false if the state was rejected (too big, unknown blocks) or could not be compiled to code
  */
 function loadState(state, options) {
+  loading = true;
   try {
     editor.loadState(state, options);
   } catch (err) {
+    loading = false;
     console.error("Could not load workspace:", err);
     return false;
   }
   return compile(workspace) !== "crashed";
 }
 
-const loadExample = (example) => loadState(example.workspace);
+/** Loading an example that reads the mouse completes the "try a mouse example" checklist item. */
+const tickMouse = (example) => {
+  if (JSON.stringify(example.workspace).includes('"in_mouse')) checklist.complete("mouse");
+};
+const lightspeed = createLightspeed($("lightspeed"));
+const loadExample = (example) => {
+  const ok = loadState(example.workspace);
+  if (ok) lightspeed.play();
+  return ok;
+};
 
 /** Show the recovery slot (if any) as extra entries at the end of the Examples menu. */
 function refreshRecoveryMenu() {
@@ -287,12 +326,14 @@ disposers.push(() => window.removeEventListener("hashchange", onHashChange));
 const examplesMenu = createExamplesMenu($("examples"), examples, (example) => {
   if (example.risky && !confirm(RISKY_RECOVERY_WARNING)) return;
   loadExample(example);
+  tickMouse(example);
 });
 const playback = createPlaybackButton($("playback"), renderer);
 qualityButton = createQualityButton($("quality"), renderer);
 const shareDialog = createShareDialog($("share-dialog"));
 
 function randomize() {
+  checklist.complete("randomize");
   pendingNote = "randomized (Undo brings it back)";
   editor.randomize();
   compile(workspace);
@@ -338,8 +379,92 @@ disposers.push(
   ).dispose
 );
 
+// --- onboarding, help and first-run extras ---
+
+const thumbnails = createThumbnails();
+const phone = globalThis.matchMedia?.("(max-width: 700px)");
+
+const checklist = createChecklist($("checklist"), { items: checklistItems, flags, key: FLAG_KEYS.checklist });
+const hints = createHintStrip($("hint-strip"), flags, FLAG_KEYS.hintsSeen);
+const idle = createIdleControls($("canvas-wrap"));
+const mobileNav = createMobileNav({
+  tabs: $("tabbar"),
+  more: $("more"),
+  topbar: $("topbar"),
+  onView: (view) => codePanel.setOpen(view === "code"),
+});
+
+const welcome = createWelcomeDialog($("welcome-dialog"), {
+  cards: () =>
+    welcomeExamples
+      .map((id) => examples.find((e) => e.id === id))
+      .filter(Boolean)
+      .map((example) => ({ id: example.id, name: example.name, blurb: exampleBlurbs[example.id] ?? "", example })),
+  thumbnail: (example) => thumbnails.thumbnail(example),
+  onPick: (example) => {
+    helpPanel.close();
+    loadExample(example);
+    tickMouse(example);
+  },
+  onClose: () => {
+    flags.set(FLAG_KEYS.welcomed, true);
+    hints.show();
+  },
+});
+
+function addRecipe(recipe) {
+  const { attached } = insertRecipe(workspace, recipe);
+  pendingNote = attached
+    ? `added “${recipe.title}” to Final color (Undo takes it out)`
+    : `added “${recipe.title}” to the middle of your workspace: drag it where you want (Undo takes it out)`;
+  compile(workspace);
+  if (phone?.matches) {
+    helpPanel.close();
+    mobileNav.setView("blocks");
+  }
+}
+
+const helpPanel = createHelpPanel($("help-panel"), {
+  byCategory: helpByCategory(modules),
+  recipes,
+  onAddRecipe: addRecipe,
+  onWelcome: () => welcome.show(),
+  onExplainChange: (on) => flags.set(FLAG_KEYS.explain, on),
+});
+helpPanel.setExplain(flags.get(FLAG_KEYS.explain, false) === true);
+const explain = attachExplain(workspace, { isOn: () => helpPanel.explain, onBlock: helpPanel.showBlock });
+
+// Tick the checklist from what the user does in the editor (UI events and Randomize are ignored).
+const onWorkspaceEvent = (event) => {
+  if (event.type === "finished_loading") {
+    loading = false;
+    return;
+  }
+  if (loading) return;
+  const ids = idsForEvent(event, (id) => workspace.getBlockById(id));
+  for (const id of ids) checklist.complete(id);
+  if (ids.length) hints.dismiss();
+};
+workspace.addChangeListener(onWorkspaceEvent);
+
+disposers.push(
+  thumbnails.dispose,
+  checklist.dispose,
+  hints.dispose,
+  idle.dispose,
+  mobileNav.dispose,
+  welcome.dispose,
+  lightspeed.dispose,
+  helpPanel.dispose,
+  explain.dispose,
+  () => workspace.removeChangeListener(onWorkspaceEvent),
+  bindButton($("help-toggle"), helpPanel.toggle).dispose
+);
+
 refreshRecoveryMenu();
 await restoreInitialWorkspace();
+if (!flags.get(FLAG_KEYS.welcomed, false)) welcome.show();
+else hints.show();
 
 // Release GPU/DOM resources when Vite hot-reloads this module.
 import.meta.hot?.dispose(() => disposers.forEach((dispose) => dispose()));

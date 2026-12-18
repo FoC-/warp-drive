@@ -1,6 +1,6 @@
 import { FLOAT, VEC2 } from "../glsl/types.js";
 import { UV_CODE } from "./inputs.js";
-import { COLOUR, blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { blockDef, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed, valueInput } from "./def.js";
 
 /** Resolve the position input; unconnected means "the pixel's uv". */
 const position = (block, ctx) => ctx.input(block, "P", { type: VEC2, fallback: UV_CODE }).code;
@@ -8,7 +8,8 @@ const num = (block, ctx, name, fallback) => ctx.input(block, name, { type: FLOAT
 
 const P = valueInput("P", VEC2);
 const OF = ["position", P, ""];
-const def = (type, title, rows, tooltip) => blockDef({ type, title, rows, output: VEC2, colour: COLOUR.vec2, tooltip });
+const def = (type, title, rows, tooltip) =>
+  blockDef({ type, title, rows, output: VEC2, style: STYLE.transforms, tooltip });
 
 /**
  * Coordinate transforms: vec2 in, vec2 out. Chain them before shapes to move,
@@ -53,7 +54,7 @@ export const transforms = {
   category: {
     kind: "category",
     name: "Transforms",
-    colour: String(COLOUR.vec2),
+    categorystyle: categoryStyleOf(STYLE.transforms),
     contents: [
       toolboxBlock("tf_translate", { X: shadowNumber(0), Y: shadowNumber(0) }),
       toolboxBlock("tf_rotate", { A: shadowNumber(0.5) }),

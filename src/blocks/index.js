@@ -12,6 +12,8 @@ import { transforms } from "./transforms.js";
 import { motion } from "./motion.js";
 import { output } from "./output.js";
 import { advanced } from "./advanced.js";
+import { categories } from "../help/content.js";
+import { categoryLabel, tooltipFor } from "../help/lookup.js";
 
 /** Order here is the toolbox order. @type {import("./def.js").BlockModule[]} */
 export const modules = [inputs, values, names, transforms, shapes, math, motion, color, output, advanced];
@@ -23,12 +25,21 @@ export const FINAL_BLOCK_TYPE = "out_final";
 export const ROOT_BLOCK_TYPES = [FINAL_BLOCK_TYPE, "raw_glsl_shader"];
 
 /**
- * Register all block definitions with Blockly.
+ * Register all block definitions with Blockly. Each tooltip becomes the friendly help text from
+ * help/content.js (computed lazily, when the tooltip is shown); the original technical tooltip is
+ * kept as a "Nerd note" line.
  * @param {{ common: { defineBlocksWithJsonArray: (defs: object[]) => void } }} Blockly
  * @param {import("./def.js").BlockModule[]} [mods]
  */
 export function registerBlocks(Blockly, mods = modules) {
-  Blockly.common.defineBlocksWithJsonArray(mods.flatMap((m) => m.definitions));
+  const defs = mods.flatMap((m) => m.definitions).map((def) => withHelpTooltip(def));
+  Blockly.common.defineBlocksWithJsonArray(defs);
+}
+
+/** @param {object} def a Blockly JSON block definition */
+function withHelpTooltip(def) {
+  const nerdNote = typeof def.tooltip === "string" ? def.tooltip : undefined;
+  return { ...def, tooltip: () => tooltipFor(def.type, nerdNote) };
 }
 
 /**
@@ -46,5 +57,19 @@ export function collectGenerators(mods = modules) {
  * @returns {object}
  */
 export function buildToolbox(mods = modules) {
-  return { kind: "categoryToolbox", contents: mods.map((m) => m.category) };
+  return { kind: "categoryToolbox", contents: mods.map((m) => toolboxCategory(m.category)) };
+}
+
+/**
+ * A toolbox category with a friendly name and a one-line blurb label at the top of its flyout.
+ * @param {object} category the module's category object (its `name` is the help-content key)
+ */
+export function toolboxCategory(category) {
+  return { ...category, name: categoryLabel(category.name), contents: withBlurb(category.name, category.contents) };
+}
+
+/** Put the category blurb (a Blockly "label") in front of the flyout contents. */
+export function withBlurb(key, contents) {
+  const blurb = categories[key]?.blurb;
+  return blurb ? [{ kind: "label", text: blurb }, ...(contents ?? [])] : (contents ?? []);
 }

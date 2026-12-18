@@ -1,0 +1,86 @@
+{
+  "title": "Follow the mouse",
+  "summary": "mouse + circle = follow me",
+  "explain": "Take the x and y out of the mouse position and use them to move the circle. Move your mouse over the picture!",
+  "order": 6,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_circle",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_translate",
+                      "inputs": {
+                        "X": {
+                          "block": {
+                            "type": "val_get",
+                            "fields": {
+                              "COMPONENT": "X"
+                            },
+                            "inputs": {
+                              "V": {
+                                "block": {
+                                  "type": "in_mouse"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "val_get",
+                            "fields": {
+                              "COMPONENT": "Y"
+                            },
+                            "inputs": {
+                              "V": {
+                                "block": {
+                                  "type": "in_mouse"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.15
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ff3df2"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.05
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

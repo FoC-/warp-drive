@@ -1,0 +1,465 @@
+/**
+ * All the words the app shows to explain itself. Plain data, no logic: edit the copy here.
+ *
+ * - `categories`: one per toolbox category (key = the category's internal name).
+ * - `blocks`: one per block type. `what` = what it does, `example` = something to try,
+ *   `goesWith` = block types that make good neighbours (clickable chips in the help drawer).
+ * - `glossary`: shader words explained in kid-friendly language.
+ * - `startSteps`, `tips`, `checklist`, `exampleBlurbs`: copy for onboarding and the help drawer.
+ *
+ * Recipes ("blocks that go together") are separate JSON files in src/recipes/.
+ */
+
+/** @type {Record<string, { title: string, emoji: string, blurb: string }>} */
+export const categories = {
+  Inputs: {
+    title: "Sensors",
+    emoji: "👁",
+    blurb: "Ask the shader where the pixel is, what time it is, or where your mouse is.",
+  },
+  Values: { title: "Numbers", emoji: "🔢", blurb: "Plain numbers, and little bundles of numbers called vectors." },
+  Names: { title: "Memory", emoji: "🧠", blurb: "Give a value a name so you can use it again later." },
+  Transforms: {
+    title: "Bend space",
+    emoji: "🌀",
+    blurb: "Move, spin, stretch, tile or fold the picture before you draw on it.",
+  },
+  Shapes: {
+    title: "Shapes",
+    emoji: "⭐",
+    blurb: "Draw circles, boxes and lines, then fill, outline or make them glow.",
+  },
+  Math: { title: "Math", emoji: "➕", blurb: "Add, multiply, blend and squash numbers together." },
+  Motion: { title: "Motion", emoji: "⏱", blurb: "Make numbers wiggle, pulse and jump around as time passes." },
+  Color: { title: "Paint", emoji: "🎨", blurb: "Pick colors, cycle through rainbows and make gradients." },
+  Output: { title: "Launch", emoji: "🚀", blurb: "The finish line: whatever you plug in here is what you see." },
+  Advanced: {
+    title: "Lab",
+    emoji: "🧪",
+    blurb: "Type real GLSL code when blocks are not enough. Careful, it can break things!",
+  },
+};
+
+/** @type {Record<string, { name: string, what: string, example: string, goesWith: string[] }>} */
+export const blocks = {
+  // --- Sensors ---
+  in_uv: {
+    name: "Screen position",
+    what: "The spot on the screen the shader is painting right now. The middle is (0, 0).",
+    example: "Plug it into a circle's position, or into a color to see the coordinates as colors.",
+    goesWith: ["shape_circle", "tf_rotate", "math_length"],
+  },
+  in_pixel: {
+    name: "Pixel number",
+    what: "Which exact pixel is being painted, counted in real pixels instead of -1 to 1.",
+    example: "Use it with the screen size block to work out how far across the screen you are.",
+    goesWith: ["in_resolution", "math_op"],
+  },
+  in_time: {
+    name: "Time",
+    what: "A number that keeps growing: how many seconds the shader has been running.",
+    example: "Plug it into a wave, a rotate angle or a palette and the picture starts to move.",
+    goesWith: ["motion_wave", "tf_rotate", "color_palette"],
+  },
+  in_resolution: {
+    name: "Screen size",
+    what: "How wide and tall the picture is, in pixels.",
+    example: "Divide the pixel number by it to get a position from 0 to 1.",
+    goesWith: ["in_pixel", "math_op"],
+  },
+  in_mouse: {
+    name: "Mouse position",
+    what: "Where your mouse (or finger) is on the picture, in the same units as the screen position.",
+    example: "Use the x and y of it to move a circle: the circle follows you!",
+    goesWith: ["val_get", "tf_translate", "shape_circle"],
+  },
+  in_mouse_down: {
+    name: "Mouse pressed",
+    what: "1 while you hold the mouse button (or touch the picture), otherwise 0.",
+    example: "Multiply a size by it so something only appears while you press.",
+    goesWith: ["math_op", "math_mix", "in_mouse"],
+  },
+
+  // --- Numbers ---
+  val_number: {
+    name: "Number",
+    what: "A plain number. Click it to get a slider.",
+    example: "Plug a number into a radius, then drag the slider to make the circle bigger.",
+    goesWith: ["shape_circle", "math_op", "tf_scale"],
+  },
+  val_vec2: {
+    name: "Pair of numbers",
+    what: "Two numbers stuck together, like an x and a y (a point on the screen).",
+    example: "Try (0.3, 0.2) as the 'from' point of a line.",
+    goesWith: ["shape_line", "val_get", "math_length"],
+  },
+  val_vec3: {
+    name: "Three numbers",
+    what: "Three numbers together. As a color they mean red, green and blue (0 to 1 each).",
+    example: "(1, 0, 0) is pure red, (1, 1, 0) is yellow.",
+    goesWith: ["out_final", "shape_fill", "math_mix"],
+  },
+  val_vec4: {
+    name: "Four numbers",
+    what: "Four numbers together: red, green, blue and see-through-ness (alpha).",
+    example: "Plug it straight into the final color for full control.",
+    goesWith: ["out_final", "val_get"],
+  },
+  val_get: {
+    name: "Pick one number",
+    what: "Takes one number (x, y, z or w) out of a bundle of numbers.",
+    example: "Take the x of the mouse position and use it as a color brightness.",
+    goesWith: ["in_mouse", "in_uv", "val_vec2"],
+  },
+
+  // --- Memory ---
+  name_set: {
+    name: "Remember",
+    what: "Gives a value a name, like a sticky note. Put it inside Final color, under 'steps'.",
+    example: "Remember 'size' once and use 'get size' in three places. Change it once, everything follows.",
+    goesWith: ["name_get", "out_final", "val_number"],
+  },
+  name_get: {
+    name: "Recall",
+    what: "Uses a value you named earlier with a Remember block.",
+    example: "Type the same name you used in Remember. Names are case sensitive.",
+    goesWith: ["name_set", "shape_circle", "math_op"],
+  },
+
+  // --- Bend space ---
+  tf_translate: {
+    name: "Move",
+    what: "Slides the picture sideways and up or down.",
+    example: "Move by x = 0.3 and the shape slides to the right.",
+    goesWith: ["shape_circle", "in_mouse", "val_get"],
+  },
+  tf_rotate: {
+    name: "Rotate",
+    what: "Spins the picture around the middle.",
+    example: "Plug time into the angle and everything spins slowly.",
+    goesWith: ["in_time", "shape_box", "tf_repeat"],
+  },
+  tf_scale: {
+    name: "Zoom",
+    what: "Makes the picture bigger (above 1) or smaller (below 1).",
+    example: "Try 2 to double the size, or 0.5 for half.",
+    goesWith: ["shape_circle", "motion_pulse", "tf_repeat"],
+  },
+  tf_repeat: {
+    name: "Tile",
+    what: "Copies the picture again and again in a grid, like wallpaper.",
+    example: "Put a small circle inside a tile block: polka dots everywhere!",
+    goesWith: ["shape_circle", "tf_rotate", "shape_fill"],
+  },
+  tf_mirror: {
+    name: "Mirror",
+    what: "Folds the picture so the left side copies the right and the top copies the bottom.",
+    example: "Move a circle off-centre after mirroring and you get a pair.",
+    goesWith: ["tf_translate", "shape_circle", "shape_box"],
+  },
+  tf_polar: {
+    name: "Polar (angle and distance)",
+    what: "Swaps the position for 'which angle' and 'how far from the middle'. Great for spirals and tunnels.",
+    example: "Draw stripes after polar and you get rays or rings.",
+    goesWith: ["tf_repeat", "color_palette", "math_fn1"],
+  },
+  tf_kaleidoscope: {
+    name: "Kaleidoscope",
+    what: "Folds the screen into mirrored slices, like looking through a kaleidoscope tube.",
+    example: "Try 6 slices, then put a small shape inside.",
+    goesWith: ["tf_translate", "shape_circle", "tf_rotate"],
+  },
+
+  // --- Shapes ---
+  shape_circle: {
+    name: "Circle",
+    what: "A circle shape. It is not painted yet: plug it into fill, outline or glow.",
+    example: "Circle (radius 0.4) into fill: a dot!",
+    goesWith: ["shape_fill", "shape_outline", "shape_glow"],
+  },
+  shape_box: {
+    name: "Box",
+    what: "A rectangle shape. Set half of its width and half of its height.",
+    example: "Half width 0.5 and half height 0.3 gives a wide box.",
+    goesWith: ["shape_fill", "tf_rotate", "shape_outline"],
+  },
+  shape_ring: {
+    name: "Ring",
+    what: "A ring: a circle with a hole, with a thickness you choose.",
+    example: "Radius 0.5 and thickness 0.05 makes a thin hoop.",
+    goesWith: ["shape_fill", "shape_glow", "motion_pulse"],
+  },
+  shape_line: {
+    name: "Line",
+    what: "A straight line between two points, with a thickness.",
+    example: "Leave the points alone for a line through the middle, then rotate it.",
+    goesWith: ["shape_fill", "tf_rotate", "val_vec2"],
+  },
+  shape_union: {
+    name: "Join shapes",
+    what: "Combines two shapes into one: you get everything that is in either.",
+    example: "Join two circles to make a snowman.",
+    goesWith: ["shape_circle", "shape_fill", "shape_box"],
+  },
+  shape_subtract: {
+    name: "Cut out",
+    what: "Takes the second shape away from the first, like a cookie cutter.",
+    example: "Cut a small circle out of a big circle to make a crescent moon.",
+    goesWith: ["shape_circle", "tf_translate", "shape_fill"],
+  },
+  shape_intersect: {
+    name: "Overlap",
+    what: "Keeps only the part where two shapes cover each other.",
+    example: "Overlap two circles to get a lens shape.",
+    goesWith: ["shape_circle", "shape_fill", "tf_translate"],
+  },
+  shape_smooth_union: {
+    name: "Gooey join",
+    what: "Joins two shapes with a squishy blend, like drops of lava merging.",
+    example: "Move one circle with time and watch the blobs stretch to each other.",
+    goesWith: ["shape_circle", "in_time", "shape_fill"],
+  },
+  shape_fill: {
+    name: "Fill",
+    what: "Paints a shape with a solid color. The result is a color, ready for Final color.",
+    example: "Plug a circle in, pick a color, and plug the fill into Final color.",
+    goesWith: ["shape_circle", "color_picker", "out_final"],
+  },
+  shape_outline: {
+    name: "Outline",
+    what: "Paints only the edge of a shape.",
+    example: "An outlined box with thickness 0.03 looks like a picture frame.",
+    goesWith: ["shape_box", "shape_circle", "color_picker"],
+  },
+  shape_glow: {
+    name: "Glow",
+    what: "Paints a soft glowing halo that fades away from the shape.",
+    example: "Add two glows together (with the plus block) for a neon sign.",
+    goesWith: ["shape_circle", "math_op", "color_picker"],
+  },
+
+  // --- Math ---
+  math_op: {
+    name: "Calculate",
+    what: "Add, subtract, multiply or divide two things. Works on numbers and on colors.",
+    example: "Multiply a color by 0.5 to make it darker, or add two colors to mix light.",
+    goesWith: ["val_number", "in_time", "color_palette"],
+  },
+  math_fn1: {
+    name: "Function",
+    what: "A one-input helper. sin wiggles up and down, fract keeps only the part after the dot, abs removes minus signs.",
+    example: "sin of time goes smoothly from -1 to 1 and back, forever.",
+    goesWith: ["in_time", "tf_repeat", "color_hsv"],
+  },
+  math_fn2: {
+    name: "Function of two",
+    what: "min and max pick the smaller or bigger one, pow raises to a power, mod is the left-over after dividing.",
+    example: "mod of time and 1 counts from 0 to 1 and then starts again.",
+    goesWith: ["in_time", "val_number", "math_op"],
+  },
+  math_clamp: {
+    name: "Clamp",
+    what: "Keeps a number between a smallest and a biggest value.",
+    example: "Clamp between 0 and 1 so a color never gets too bright.",
+    goesWith: ["math_op", "motion_wave", "color_palette"],
+  },
+  math_mix: {
+    name: "Mix",
+    what: "Blends smoothly from the first thing (amount 0) to the second (amount 1).",
+    example: "Mix red and blue with amount from a pulse: the color breathes.",
+    goesWith: ["color_picker", "motion_pulse", "val_vec3"],
+  },
+  math_smoothstep: {
+    name: "Smooth step",
+    what: "Turns a number into a smooth ramp: 0 before the first edge, 1 after the second, soft in between.",
+    example: "Use it on the length from the middle to fade a vignette at the edges.",
+    goesWith: ["math_length", "in_uv", "math_mix"],
+  },
+  math_length: {
+    name: "Length",
+    what: "How far a point is from (0, 0). Makes round things: same length means same ring.",
+    example: "Length of the screen position, plugged into a palette: rainbow rings.",
+    goesWith: ["in_uv", "color_palette", "math_smoothstep"],
+  },
+  math_distance: {
+    name: "Distance",
+    what: "How far apart two points are.",
+    example: "Distance between the screen position and the mouse: bright near your cursor.",
+    goesWith: ["in_uv", "in_mouse", "math_smoothstep"],
+  },
+  math_dot: {
+    name: "Dot product",
+    what: "Tells how much two directions point the same way. Used for shading and stripes.",
+    example: "Dot of the screen position and a direction makes smooth diagonal stripes.",
+    goesWith: ["in_uv", "val_vec2", "math_fn1"],
+  },
+  math_normalize: {
+    name: "Normalize",
+    what: "Keeps the direction of a vector but makes its length exactly 1.",
+    example: "Normalize the mouse position to get only the direction you point in.",
+    goesWith: ["in_mouse", "math_dot", "in_uv"],
+  },
+
+  // --- Motion ---
+  motion_wave: {
+    name: "Wave",
+    what: "A number that swings up and down smoothly as time passes.",
+    example: "Plug a wave into a circle's radius and it breathes in and out.",
+    goesWith: ["shape_circle", "tf_translate", "in_time"],
+  },
+  motion_pulse: {
+    name: "Pulse",
+    what: "Smoothly goes from 0 to 1 and back to 0, like a heartbeat.",
+    example: "Use a slow pulse (speed 0.5) as the amount of a mix.",
+    goesWith: ["math_mix", "shape_glow", "tf_scale"],
+  },
+  motion_random: {
+    name: "Random",
+    what: "A random-looking number between 0 and 1. The same input always gives the same answer.",
+    example: "Use it on tile numbers to give every tile its own random color.",
+    goesWith: ["tf_repeat", "color_hsv", "math_fn1"],
+  },
+
+  // --- Paint ---
+  color_picker: {
+    name: "Color",
+    what: "A color you pick yourself. Click the swatch.",
+    example: "Pick a color and plug it into a fill.",
+    goesWith: ["shape_fill", "color_gradient", "math_mix"],
+  },
+  color_palette: {
+    name: "Rainbow palette",
+    what: "Turns one number into a smooth cycle of colors. Change t and the color glides around.",
+    example: "Plug time into t and the whole screen flows through colors.",
+    goesWith: ["in_time", "math_length", "out_final"],
+  },
+  color_gradient: {
+    name: "Gradient",
+    what: "A smooth blend from a bottom color to a top color.",
+    example: "Dark blue at the bottom and purple at the top is a night sky.",
+    goesWith: ["color_picker", "shape_glow", "math_op"],
+  },
+  color_hsv: {
+    name: "Color from hue",
+    what: "Make a color from hue (which color of the rainbow), saturation (how vivid) and brightness.",
+    example: "Slide the hue from 0 to 1 to go all the way around the rainbow.",
+    goesWith: ["in_time", "math_fn1", "motion_random"],
+  },
+
+  // --- Launch ---
+  out_final: {
+    name: "Final color",
+    what: "The finish line. The color you plug in here is painted on every pixel. Use 'steps' to Remember things first.",
+    example: "Plug a Fill, a Palette or any color in. Without a color the picture is black.",
+    goesWith: ["shape_fill", "color_palette", "name_set"],
+  },
+
+  // --- Lab ---
+  raw_glsl_expr: {
+    name: "Raw color code",
+    what: "Type a small piece of GLSL that makes a color. For when you want to try something blocks cannot do.",
+    example: "Try: vec3(fragCoord.x / iResolution.x, 0.5, 0.5). Mistakes show up in the status line.",
+    goesWith: ["out_final"],
+  },
+  raw_glsl_shader: {
+    name: "Raw shader",
+    what: "A whole Shadertoy shader. Paste code from shadertoy.com here and it runs.",
+    example: "Paste a mainImage function. This replaces all other blocks, so be careful!",
+    goesWith: [],
+  },
+};
+
+/** Shader words, explained simply. @type {{ term: string, meaning: string }[]} */
+export const glossary = [
+  {
+    term: "uv",
+    meaning: "The address of a pixel on the screen. Here (0, 0) is the middle, and the short side goes from -1 to 1.",
+  },
+  {
+    term: "SDF (distance field)",
+    meaning:
+      "A shape is stored as 'how far is this pixel from the shape?'. Negative means inside, 0 is the edge, positive is outside. That is why shapes are numbers until you fill them.",
+  },
+  {
+    term: "palette",
+    meaning: "A smooth loop of colors. Feed in a number and out comes a color; as the number grows the colors cycle.",
+  },
+  {
+    term: "fract",
+    meaning: "Keeps only the part after the dot: 2.75 becomes 0.75. Makes things repeat, like a sawtooth.",
+  },
+  {
+    term: "mix",
+    meaning: "Blend between two things. Amount 0 is all the first, 1 is all the second, 0.5 is half and half.",
+  },
+  {
+    term: "smoothstep",
+    meaning:
+      "A soft switch. 0 before the first edge, 1 after the second, and a smooth slope in between. Makes soft edges.",
+  },
+  { term: "time", meaning: "Seconds since the shader started. Anything that uses time moves." },
+  {
+    term: "polar",
+    meaning: "Describing a point by angle and distance from the middle instead of left/right and up/down.",
+  },
+  {
+    term: "kaleidoscope",
+    meaning: "Folding the picture into mirrored slices so one drawing repeats around the middle.",
+  },
+  {
+    term: "hash / random",
+    meaning:
+      "A shader has no dice. A hash scrambles a number into one that looks random, but gives the same answer each time.",
+  },
+  {
+    term: "vec2 / vec3 / vec4",
+    meaning:
+      "Bundles of 2, 3 or 4 numbers. A vec2 is a point, a vec3 is often a color (red, green, blue), a vec4 adds see-through-ness.",
+  },
+  {
+    term: "raw GLSL",
+    meaning:
+      "GLSL is the language graphics cards speak. The blocks write it for you; the Code button shows it, and Lab blocks let you type your own.",
+  },
+];
+
+/** The 'Start here' steps. */
+export const startSteps = [
+  { title: "Pick a block", text: "Open a category on the left (try 🎨 Paint) and click a block to see it." },
+  { title: "Snap it in", text: "Drag the block onto a socket of another block. Matching shapes click together." },
+  { title: "Change a number", text: "Click any number to get a slider. The picture changes while you drag." },
+  { title: "Press Randomize", text: "Hit 🎲 to shake up the numbers and colors. Undo brings the old picture back." },
+];
+
+/** Tips shown in the help drawer. */
+export const tips = [
+  "Click the canvas and press Space to pause, R to randomize, F for fullscreen.",
+  "Stuck? Turn on Explain mode and click any block to learn what it does.",
+  "Hold the mouse button on the picture to use the 'mouse pressed' block.",
+  "The Code button shows the real GLSL your blocks write. You can copy it into shadertoy.com.",
+  "Examples are great to take apart: change one number at a time and see what moves.",
+];
+
+/** First-run checklist. `id`s are matched in ui/checklist.js. */
+export const checklist = [
+  { id: "number", label: "Change a number" },
+  { id: "block", label: "Drag a new block in" },
+  { id: "randomize", label: "Press Randomize 🎲" },
+  { id: "mouse", label: "Try a mouse example" },
+  { id: "colour", label: "Pick a color" },
+];
+
+/** Welcome-dialog one-liners, keyed by example id (see src/examples). */
+export const exampleBlurbs = {
+  "warp-tunnel": "Fly down a glowing tunnel at warp speed.",
+  hyperspace: "Stars stretch into streaks as you jump.",
+  plasma: "Gooey rainbow colors that never stop swirling.",
+  rings: "Colorful rings spreading out from the middle.",
+  kaleidoscope: "A spinning, mirrored flower.",
+  "mouse-glow": "A light that follows your mouse.",
+  starfield: "Drifting through a field of stars.",
+  "lava-blobs": "Blobs that melt into each other.",
+};
+
+/** Ids of the examples offered in the Welcome dialog. */
+export const welcomeExamples = ["warp-tunnel", "plasma", "mouse-glow", "kaleidoscope", "lava-blobs", "rings"];

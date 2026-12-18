@@ -1,5 +1,5 @@
 import { FLOAT, VEC2 } from "../glsl/types.js";
-import { COLOUR, typed } from "./def.js";
+import { categoryStyleOf, STYLE, typed } from "./def.js";
 
 /** GLSL for the centered, aspect-corrected position. Also the default for unconnected position inputs. */
 export const UV_CODE = "((fragCoord * 2.0 - iResolution.xy) / iResolution.y)";
@@ -11,42 +11,42 @@ export const inputs = {
       type: "in_uv",
       message0: "uv (centered)",
       output: VEC2,
-      colour: COLOUR.vec2,
+      style: STYLE.inputs,
       tooltip: "Pixel position: (0,0) is the center, -1..1 on the short side",
     },
     {
       type: "in_pixel",
       message0: "pixel position",
       output: VEC2,
-      colour: COLOUR.vec2,
+      style: STYLE.inputs,
       tooltip: "Raw pixel coordinates (fragCoord)",
     },
     {
       type: "in_time",
       message0: "time",
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.inputs,
       tooltip: "Seconds since the shader started",
     },
     {
       type: "in_resolution",
       message0: "screen size",
       output: VEC2,
-      colour: COLOUR.vec2,
+      style: STYLE.inputs,
       tooltip: "Canvas size in pixels",
     },
     {
       type: "in_mouse",
       message0: "mouse (centered)",
       output: VEC2,
-      colour: COLOUR.vec2,
+      style: STYLE.inputs,
       tooltip: "Mouse position while dragging, in the same units as uv",
     },
     {
       type: "in_mouse_down",
       message0: "mouse pressed (0 or 1)",
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.inputs,
       tooltip: "1 while the mouse button is held down on the canvas, otherwise 0",
     },
   ],
@@ -61,7 +61,7 @@ export const inputs = {
   category: {
     kind: "category",
     name: "Inputs",
-    colour: String(COLOUR.vec2),
+    categorystyle: categoryStyleOf(STYLE.inputs),
     contents: ["in_uv", "in_time", "in_mouse", "in_mouse_down", "in_pixel", "in_resolution"].map((type) => ({
       kind: "block",
       type,

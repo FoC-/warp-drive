@@ -1,7 +1,7 @@
 import "../fields/colour-picker.js";
 import { FLOAT, VEC2, VEC3 } from "../glsl/types.js";
 import { UV_CODE } from "./inputs.js";
-import { COLOUR, blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { blockDef, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed, valueInput } from "./def.js";
 import { toGlslFloat } from "./format.js";
 
 /**
@@ -25,7 +25,7 @@ export const color = {
       message0: "color %1",
       args0: [{ type: "field_colour_picker", name: "COLOUR", colour: "#ff8800" }],
       output: VEC3,
-      colour: COLOUR.vec3,
+      style: STYLE.color,
       tooltip: "Pick a color",
     },
     blockDef({
@@ -39,7 +39,7 @@ export const color = {
         ["d", valueInput("D", VEC3)],
       ],
       output: VEC3,
-      colour: COLOUR.vec3,
+      style: STYLE.color,
       tooltip: "Smooth color cycle (Inigo Quilez cosine palette): a + b * cos(2π(c·t + d))",
     }),
     blockDef({
@@ -51,7 +51,7 @@ export const color = {
         ["position", valueInput("P", VEC2)],
       ],
       output: VEC3,
-      colour: COLOUR.vec3,
+      style: STYLE.color,
       tooltip: "Blend from the bottom color to the top color down the screen",
     }),
     blockDef({
@@ -63,7 +63,7 @@ export const color = {
         ["brightness", valueInput("V")],
       ],
       output: VEC3,
-      colour: COLOUR.vec3,
+      style: STYLE.color,
       tooltip: "Hue goes 0..1 around the color wheel",
     }),
   ],
@@ -92,7 +92,7 @@ export const color = {
   category: {
     kind: "category",
     name: "Color",
-    colour: String(COLOUR.vec3),
+    categorystyle: categoryStyleOf(STYLE.color),
     contents: [
       toolboxBlock("color_picker"),
       toolboxBlock("color_palette", { T: shadowNumber(0) }),

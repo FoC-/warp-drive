@@ -1,5 +1,5 @@
 import { FLOAT, VEC2, coerce, dimOf } from "../glsl/types.js";
-import { COLOUR, anyInput, blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { anyInput, blockDef, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed, valueInput } from "./def.js";
 
 const num = (block, ctx, name, fallback) => ctx.input(block, name, { type: FLOAT, fallback }).code;
 
@@ -16,7 +16,7 @@ export const motion = {
         ["speed", valueInput("S")],
       ],
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.motion,
       tooltip: "amplitude × sin(x × frequency + time × speed): goes up and down, from -amplitude to +amplitude",
     }),
     blockDef({
@@ -24,7 +24,7 @@ export const motion = {
       title: "pulse",
       rows: [["speed", valueInput("S")]],
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.motion,
       tooltip: "Smoothly goes 0 → 1 → 0 over and over",
     }),
     {
@@ -32,7 +32,7 @@ export const motion = {
       message0: "random from %1",
       args0: [anyInput("X")],
       output: FLOAT,
-      colour: COLOUR.float,
+      style: STYLE.motion,
       tooltip: "A repeatable pseudo-random number between 0 and 1 for each input value",
     },
   ],
@@ -54,7 +54,7 @@ export const motion = {
   category: {
     kind: "category",
     name: "Motion",
-    colour: String(COLOUR.float),
+    categorystyle: categoryStyleOf(STYLE.motion),
     contents: [
       toolboxBlock("motion_wave", {
         X: shadowNumber(0),

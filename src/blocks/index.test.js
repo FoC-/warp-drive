@@ -15,7 +15,9 @@ describe("block registry", () => {
   });
 
   it("lists every defined block in the toolbox, and nothing undefined", () => {
-    const used = buildToolbox().contents.flatMap((c) => c.contents.map((b) => b.type));
+    const used = buildToolbox().contents.flatMap((c) =>
+      c.contents.filter((b) => b.kind === "block").map((b) => b.type)
+    );
     for (const t of defTypes) expect(used, t).toContain(t);
     for (const t of used) expect(defTypes, t).toContain(t);
   });

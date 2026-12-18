@@ -1,0 +1,49 @@
+{
+  "title": "A dot",
+  "summary": "circle + fill = a dot",
+  "explain": "A circle is only a shape (a distance). Fill paints it with a color.",
+  "order": 1,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_circle",
+                "inputs": {
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.35
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ffd23f"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.02
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

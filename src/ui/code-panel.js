@@ -13,7 +13,7 @@ function flash(el) {
  * Collapsible panel showing the generated GLSL, with a Copy button.
  *
  * @param {{ toggle: HTMLButtonElement, panel: HTMLElement, code: HTMLElement, copy: HTMLButtonElement }} els
- * @returns {{ setCode: (glsl: string) => void, dispose: () => void }}
+ * @returns {{ setCode: (glsl: string) => void, setOpen: (open: boolean) => void, isOpen: () => boolean, dispose: () => void }}
  */
 export function createCodePanel({ toggle, panel, code, copy }) {
   let current = "";
@@ -44,6 +44,8 @@ export function createCodePanel({ toggle, panel, code, copy }) {
   ];
 
   return {
+    setOpen,
+    isOpen: () => !panel.hidden,
     setCode(glsl) {
       const changed = glsl !== current;
       current = glsl;

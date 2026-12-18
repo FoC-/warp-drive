@@ -8,7 +8,10 @@ import { listen } from "./dom.js";
  */
 export function createPlaybackButton(button, renderer) {
   const sync = () => {
-    button.textContent = renderer.paused ? "Play" : "Pause";
+    const label = renderer.paused ? "Play" : "Pause";
+    button.textContent = renderer.paused ? "▶" : "⏸";
+    button.setAttribute("aria-label", label);
+    button.title = `${label} (Space)`;
     button.setAttribute("aria-pressed", String(renderer.paused));
   };
   sync();

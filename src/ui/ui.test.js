@@ -120,15 +120,15 @@ describe("quality button", () => {
     const button = document.createElement("button");
     const renderer = { quality: 1, setQuality: vi.fn((s) => (renderer.quality = s)) };
     const ui = createQualityButton(button, renderer);
-    expect(button.textContent).toBe("Quality 1x");
+    expect(button.textContent).toBe("1x");
     button.click();
-    expect(button.textContent).toBe("Quality 0.75x");
+    expect(button.textContent).toBe("0.75x");
     button.click();
     button.click();
-    expect(button.textContent).toBe("Quality 1x");
+    expect(button.textContent).toBe("1x");
     renderer.quality = 0.5; // changed by the auto watchdog
     ui.sync();
-    expect(button.textContent).toBe("Quality 0.5x");
+    expect(button.textContent).toBe("0.5x");
   });
 });
 

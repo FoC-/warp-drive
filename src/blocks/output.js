@@ -1,5 +1,5 @@
 import { VEC3, VEC4, coerce } from "../glsl/types.js";
-import { COLOUR, STATEMENT, STEP_CHECK, valueInput } from "./def.js";
+import { categoryStyleOf, STATEMENT, STEP_CHECK, STYLE, valueInput } from "./def.js";
 
 /** Where the shader's result goes. @type {import("./def.js").BlockModule} */
 export const output = {
@@ -13,7 +13,7 @@ export const output = {
         valueInput("COLOR", VEC4),
       ],
       inputsInline: false,
-      colour: COLOUR.output,
+      style: STYLE.output,
       tooltip:
         "The color of every pixel. A vec3 gets alpha 1; a plain number makes grey. Put “set” blocks under steps to name values first.",
     },
@@ -29,7 +29,7 @@ export const output = {
   category: {
     kind: "category",
     name: "Output",
-    colour: String(COLOUR.output),
+    categorystyle: categoryStyleOf(STYLE.output),
     contents: [{ kind: "block", type: "out_final" }],
   },
 };

@@ -1,0 +1,87 @@
+{
+  "title": "Flower",
+  "summary": "kaleidoscope + circle = flower",
+  "explain": "Kaleidoscope folds the screen into slices. One small circle off to the side becomes a ring of petals.",
+  "order": 7,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_circle",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_translate",
+                      "inputs": {
+                        "P": {
+                          "block": {
+                            "type": "tf_kaleidoscope",
+                            "inputs": {
+                              "N": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 6
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "X": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.5
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.12
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ffd23f"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.02
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

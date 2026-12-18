@@ -1,31 +1,37 @@
 import * as Blockly from "blockly/core";
 import * as English from "blockly/msg/en";
 import { buildToolbox } from "./toolbox.js";
-import { registerBlocks } from "../blocks/index.js";
+import { registerBlocks, withBlurb } from "../blocks/index.js";
 import { validateWorkspaceState } from "../persistence/validate.js";
+import { cockpitTheme } from "./theme.js";
 import { debounce } from "../util/debounce.js";
 import { randomizeWorkspace } from "./randomize.js";
 import { NAMES_CATEGORY_KEY, namesFlyout } from "../blocks/names.js";
 
 Blockly.setLocale(English);
 
-const darkTheme = Blockly.Theme.defineTheme("warpDark", {
-  name: "warpDark",
-  base: Blockly.Themes.Classic,
-  componentStyles: {
-    workspaceBackgroundColour: "#17171a",
-    toolboxBackgroundColour: "#1f1f24",
-    toolboxForegroundColour: "#e6e6ea",
-    flyoutBackgroundColour: "#26262c",
-    flyoutForegroundColour: "#e6e6ea",
-    flyoutOpacity: 0.95,
-    scrollbarColour: "#8d8d99",
-    scrollbarOpacity: 0.4,
-    insertionMarkerColour: "#ffffff",
-    insertionMarkerOpacity: 0.3,
-    cursorColour: "#d0d0d0",
-  },
-});
+/** Smallest zoom when fitting a big program into view; below this it is unreadable, so we scroll instead. */
+const MIN_FIT_SCALE = 0.6;
+
+/**
+ * After loading a program: zoom out (never in) so as much of it as is readable fits, and start at its top-left.
+ * Does nothing where the workspace has no size (tests, hidden panes). Never throws.
+ * @param {Blockly.WorkspaceSvg} workspace
+ */
+export function fitView(workspace) {
+  try {
+    const view = workspace.getMetricsManager?.().getViewMetrics(true);
+    const box = workspace.getBlocksBoundingBox?.();
+    if (!view || !box || view.width < 50 || view.height < 50) return;
+    const width = box.right - box.left + 40;
+    const height = box.bottom - box.top + 40;
+    const scale = Math.max(MIN_FIT_SCALE, Math.min(1, view.width / width, view.height / height));
+    workspace.setScale(scale);
+    workspace.scroll(20 - box.left * scale, 20 - box.top * scale);
+  } catch (err) {
+    console.warn("Could not fit the program into view:", err);
+  }
+}
 
 /**
  * Inject a Blockly workspace and call `onChange` (debounced) whenever the
@@ -47,17 +53,17 @@ export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) 
   registerBlocks(Blockly);
   const workspace = Blockly.inject(container, {
     toolbox: buildToolbox(),
-    theme: darkTheme,
+    theme: cockpitTheme,
     renderer: "zelos",
     trashcan: true,
-    grid: { spacing: 24, length: 3, colour: "#2c2c33", snap: true },
+    grid: { spacing: 24, length: 3, colour: "#1b2145", snap: true },
     move: { scrollbars: true, drag: true, wheel: true },
     zoom: { controls: true, wheel: true, startScale: 1 },
   });
 
   // The "Names" category lists a `get` block for every name that is set in the workspace right now.
   workspace.registerToolboxCategoryCallback(NAMES_CATEGORY_KEY, (ws) =>
-    namesFlyout(ws.getBlocksByType("name_set", false).map((b) => b.getFieldValue("NAME")))
+    withBlurb("Names", namesFlyout(ws.getBlocksByType("name_set", false).map((b) => b.getFieldValue("NAME"))))
   );
 
   // Every way the program can change (editing, undo, redo, loading, tidy …) raises a
@@ -86,6 +92,7 @@ export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) 
       // recordUndo makes the whole load one undoable step; otherwise history is reset.
       Blockly.serialization.workspaces.load(state, workspace, { recordUndo: keepUndo });
       if (!keepUndo) workspace.clearUndo();
+      fitView(workspace);
     },
     /**
      * Randomize field values in place as ONE undoable step (recorded immediately).

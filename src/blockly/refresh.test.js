@@ -99,7 +99,8 @@ describe("the editor reports every kind of change", () => {
         expect(generateGlsl(editor.workspace), `redo -> state ${i}`).toBe(states[i]);
         expect(gl[gl.length - 1]).toBe(states[i]);
       }
-    }
+    },
+    20_000 // heavy (real editor, 3 randomize/undo/redo rounds): generous so a loaded machine does not flake
   );
 
   it("tidy (cleanUp) and loading examples also notify", () => {

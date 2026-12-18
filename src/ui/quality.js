@@ -9,7 +9,10 @@ import { nextQuality, qualityLabel } from "../renderer/quality.js";
  */
 export function createQualityButton(button, renderer) {
   const sync = () => {
-    button.textContent = `Quality ${qualityLabel(renderer.quality)}`;
+    const label = qualityLabel(renderer.quality);
+    button.textContent = label;
+    button.setAttribute("aria-label", `Quality ${label}`);
+    button.title = `Picture sharpness ${label}: lower is faster`;
   };
   sync();
   const off = listen(button, "click", () => {

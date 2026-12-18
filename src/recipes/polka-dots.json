@@ -1,0 +1,64 @@
+{
+  "title": "Polka dots",
+  "summary": "repeat + circle = polka dots",
+  "explain": "Repeat copies the whole picture into a grid, so one small circle turns into hundreds.",
+  "order": 2,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_circle",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_repeat",
+                      "inputs": {
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.4
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.12
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ff3df2"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.02
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

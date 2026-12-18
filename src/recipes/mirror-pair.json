@@ -1,0 +1,77 @@
+{
+  "title": "Twin dots",
+  "summary": "mirror + shape = symmetry",
+  "explain": "Mirror folds the screen in half. Shift the circle after mirroring and you get a matching pair.",
+  "order": 3,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_circle",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_translate",
+                      "inputs": {
+                        "P": {
+                          "block": {
+                            "type": "tf_mirror"
+                          }
+                        },
+                        "X": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.5
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#22e4ff"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.02
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

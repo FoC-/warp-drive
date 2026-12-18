@@ -3,70 +3,184 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0d1a" />
     <title>Warp Drive</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
-  <body>
-    <header class="topbar">
-      <h1>Warp Drive</h1>
+  <body data-view="blocks">
+    <header class="topbar" id="topbar">
+      <a class="brand" href="./" aria-label="Warp Drive">
+        <svg class="brand-logo" viewBox="0 0 48 32" width="42" height="28" aria-hidden="true">
+          <g class="streaks" stroke-linecap="round" fill="none">
+            <path d="M2 16h16" stroke="#22e4ff" stroke-width="2" />
+            <path d="M6 9h12" stroke="#ff3df2" stroke-width="2" />
+            <path d="M6 23h12" stroke="#ff3df2" stroke-width="2" />
+            <path d="M0 4h10" stroke="#8b90c0" stroke-width="1.5" />
+            <path d="M0 28h10" stroke="#8b90c0" stroke-width="1.5" />
+          </g>
+          <path
+            class="star"
+            d="M34 3l3.2 8.2 8.8.6-6.8 5.6 2.2 8.6L34 21.2 26.6 26l2.2-8.6L22 11.8l8.8-.6z"
+            fill="#ffd23f"
+          />
+        </svg>
+        <span class="brand-name">Warp Drive</span>
+      </a>
       <div class="toolbar" role="toolbar" aria-label="Actions">
-        <select id="examples" class="examples" aria-label="Load an example"></select>
-        <button id="randomize" class="topbar-button" title="Randomly tweak numbers, colors and operators">
-          Randomize
+        <button
+          id="randomize"
+          class="btn btn-primary"
+          title="Randomly tweak numbers, colors and operators (R on the canvas)"
+        >
+          <span class="ico" aria-hidden="true">🎲</span><span class="label">Randomize</span>
         </button>
-        <button id="undo" class="topbar-button" title="Undo (Ctrl+Z)">Undo</button>
-        <button id="redo" class="topbar-button" title="Redo (Ctrl+Y)">Redo</button>
-        <button id="tidy" class="topbar-button" title="Line the blocks up neatly">Tidy</button>
-        <button id="share" class="topbar-button" title="Copy a link to this program">Share</button>
-        <button id="new" class="topbar-button" title="Remove all blocks">New</button>
-        <button id="reset" class="topbar-button" title="Go back to the starter example">Reset</button>
-        <button id="code-toggle" class="topbar-button" aria-expanded="false" aria-controls="code-panel">Code</button>
+        <div class="btn-group" role="group" aria-label="History">
+          <button id="undo" class="btn" title="Undo (Ctrl+Z)">
+            <span class="ico" aria-hidden="true">↶</span><span class="label">Undo</span>
+          </button>
+          <button id="redo" class="btn" title="Redo (Ctrl+Y)">
+            <span class="ico" aria-hidden="true">↷</span><span class="label">Redo</span>
+          </button>
+        </div>
+        <div class="toolbar-overflow" id="toolbar-overflow">
+          <label class="select-wrap" title="Load an example (replaces your blocks)">
+            <span class="ico" aria-hidden="true">✨</span>
+            <select id="examples" class="examples" aria-label="Load an example"></select>
+          </label>
+          <button id="tidy" class="btn" title="Line the blocks up neatly">
+            <span class="ico" aria-hidden="true">🧹</span><span class="label">Tidy</span>
+          </button>
+          <button id="share" class="btn" title="Copy a link to this program">
+            <span class="ico" aria-hidden="true">🔗</span><span class="label">Share</span>
+          </button>
+          <span class="divider" aria-hidden="true"></span>
+          <button id="new" class="btn btn-quiet btn-danger" title="Remove all blocks">
+            <span class="ico" aria-hidden="true">🗑</span><span class="label">New</span>
+          </button>
+          <button id="reset" class="btn btn-quiet btn-danger" title="Go back to the starter example">
+            <span class="ico" aria-hidden="true">⟲</span><span class="label">Reset</span>
+          </button>
+        </div>
+        <button
+          id="code-toggle"
+          class="btn btn-code"
+          aria-expanded="false"
+          aria-controls="code-panel"
+          title="Show the GLSL code your blocks write"
+        >
+          <span class="ico" aria-hidden="true">&lt;/&gt;</span><span class="label">Code</span>
+        </button>
+        <button id="help-toggle" class="btn btn-help" aria-controls="help-panel" title="Help: what is what (?)">
+          <span class="ico" aria-hidden="true">?</span><span class="label">Help</span>
+        </button>
+        <button
+          id="more"
+          class="btn btn-more"
+          aria-expanded="false"
+          aria-controls="toolbar-overflow"
+          aria-label="More actions"
+          title="More actions"
+        >
+          <span class="ico" aria-hidden="true">⋯</span>
+        </button>
       </div>
     </header>
     <div id="notice" class="notice" role="status" hidden>
       <span data-notice-text></span>
-      <button data-notice-close class="topbar-button" aria-label="Dismiss this message">OK</button>
+      <button data-notice-close class="btn">OK</button>
     </div>
     <main class="split">
       <section class="pane pane-blocks" aria-label="Block editor">
-        <div id="blockly-root" class="blockly-root"></div>
+        <div id="hint-strip" class="hint-strip" hidden>
+          <ol>
+            <li><b>1</b> Pick a block</li>
+            <li><b>2</b> Snap it in</li>
+            <li><b>3</b> Change a number</li>
+          </ol>
+          <button data-hint-close class="btn btn-quiet" aria-label="Hide these hints">✕</button>
+        </div>
+        <div class="blockly-wrap">
+          <div id="blockly-root" class="blockly-root"></div>
+          <aside id="checklist" class="checklist" aria-label="First flight checklist" hidden>
+            <header>
+              <button data-checklist-toggle class="checklist-toggle" aria-expanded="false">
+                <span aria-hidden="true">🚀</span> <strong data-checklist-title>First flight</strong>
+                <span class="checklist-count" data-checklist-count></span>
+              </button>
+              <button data-checklist-close class="btn btn-quiet" aria-label="Hide the checklist">✕</button>
+            </header>
+            <ul data-checklist-list></ul>
+          </aside>
+        </div>
       </section>
       <section class="pane pane-preview" aria-label="Preview">
         <div id="canvas-wrap" class="canvas-wrap">
-          <canvas
-            id="canvas"
-            tabindex="0"
-            aria-label="Shader preview. Keys: Space plays or pauses, R randomizes, F toggles fullscreen."
-          ></canvas>
+          <div class="porthole">
+            <canvas
+              id="canvas"
+              tabindex="0"
+              aria-label="Shader preview. Keys: Space plays or pauses, R randomizes, F toggles fullscreen."
+            ></canvas>
+            <div id="lightspeed" class="lightspeed" aria-hidden="true"></div>
+          </div>
           <div id="no-webgl" class="no-webgl" role="alert" hidden>
             <p>This browser can't run shaders.</p>
             <p>Try Chrome, Edge, Firefox or Safari 15+. You can still build with blocks and see the code.</p>
           </div>
           <div class="canvas-controls">
-            <button id="playback" class="topbar-button" aria-pressed="false" title="Pause or resume the animation">
-              Pause
+            <button id="playback" class="icon-btn" aria-pressed="false" aria-label="Pause" title="Pause (Space)">
+              ⏸
             </button>
-            <button id="quality" class="topbar-button" title="Picture sharpness: lower is faster">Quality 1x</button>
-            <button id="fullscreen" class="topbar-button" title="Show the canvas full screen">Fullscreen</button>
+            <button id="quality" class="icon-btn" aria-label="Quality 1x" title="Picture sharpness: lower is faster">
+              1x
+            </button>
+            <button id="fullscreen" class="icon-btn" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
           </div>
         </div>
         <section id="code-panel" class="code-panel" aria-label="Generated GLSL" hidden>
           <div class="code-panel-header">
             <span>Generated GLSL</span>
-            <button id="code-copy" class="topbar-button">Copy</button>
+            <button id="code-copy" class="btn">Copy</button>
           </div>
           <pre id="code-text" class="code-text"></pre>
         </section>
         <div id="status" class="status" role="status" aria-live="polite"></div>
       </section>
     </main>
+    <nav id="tabbar" class="tabbar" aria-label="Screens">
+      <button data-view="blocks" aria-selected="true"><span aria-hidden="true">🧩</span>Blocks</button>
+      <button data-view="preview" aria-selected="false"><span aria-hidden="true">🖥</span>Preview</button>
+      <button data-view="code" aria-selected="false"><span aria-hidden="true">&lt;/&gt;</span>Code</button>
+    </nav>
+    <aside
+      id="help-panel"
+      class="help-panel"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="help-title"
+      tabindex="-1"
+    >
+      <header class="help-head">
+        <h2 id="help-title">Pilot's guide</h2>
+        <label class="switch" title="Click any block to see what it does">
+          <input type="checkbox" data-help-explain />
+          <span class="switch-track" aria-hidden="true"></span>
+          <span>Explain mode</span>
+        </label>
+        <button data-help-close class="btn btn-quiet" aria-label="Close help">✕</button>
+      </header>
+      <div class="help-card" data-help-card aria-live="polite" hidden></div>
+      <div class="help-tabs" role="tablist" aria-label="Help topics" data-help-tabs></div>
+      <div class="help-body" id="help-body" role="tabpanel" tabindex="0" data-help-body></div>
+    </aside>
+    <dialog id="welcome-dialog" class="welcome-dialog" aria-labelledby="welcome-title"></dialog>
     <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
       <h2 id="share-title">Copy this link</h2>
       <p>Your browser would not copy it automatically. Select the link and copy it.</p>
       <textarea data-share-url readonly rows="5" aria-label="Share link"></textarea>
       <div class="dialog-buttons">
-        <button data-share-copy class="topbar-button">Copy</button>
-        <button data-share-close class="topbar-button">Close</button>
+        <button data-share-copy class="btn btn-primary">Copy</button>
+        <button data-share-close class="btn">Close</button>
       </div>
     </dialog>
     <script type="module" src="/src/main.js"></script>

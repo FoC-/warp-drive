@@ -1,0 +1,100 @@
+{
+  "title": "Pulsing neon ring",
+  "summary": "ring + glow + pulse = neon",
+  "explain": "Glow paints a soft halo instead of a hard edge. A pulse makes the halo swell like a heartbeat.",
+  "order": 9,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_glow",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_ring",
+                "inputs": {
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.5
+                      }
+                    }
+                  },
+                  "T": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.02
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ff3df2"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.02
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "MUL"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "motion_pulse",
+                            "inputs": {
+                              "S": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.5
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

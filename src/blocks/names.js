@@ -1,8 +1,6 @@
 import { FLOAT, NUMERIC } from "../glsl/types.js";
-import { STATEMENT, STEP_CHECK, anyInput, shadowNumber, typed } from "./def.js";
+import { anyInput, categoryStyleOf, shadowNumber, STATEMENT, STEP_CHECK, STYLE, typed } from "./def.js";
 
-/** Hue for "named value" blocks. */
-const NAMES_COLOUR = 120;
 /** Toolbox category callback key (see blockly/workspace.js). */
 export const NAMES_CATEGORY_KEY = "WD_NAMES";
 
@@ -25,7 +23,7 @@ export const names = {
       inputsInline: true,
       previousStatement: STEP_CHECK,
       nextStatement: STEP_CHECK,
-      colour: NAMES_COLOUR,
+      style: STYLE.names,
       tooltip: "Give a value a name, so later blocks can use it with “get”. Put it inside Final color.",
     },
     {
@@ -33,7 +31,7 @@ export const names = {
       message0: "get %1",
       args0: [{ type: "field_input", name: "NAME", text: DEFAULT_NAME }],
       output: NUMERIC,
-      colour: NAMES_COLOUR,
+      style: STYLE.names,
       tooltip: "The value of a name that was set above",
     },
   ],
@@ -70,7 +68,7 @@ export const names = {
   category: {
     kind: "category",
     name: "Names",
-    colour: String(NAMES_COLOUR),
+    categorystyle: categoryStyleOf(STYLE.names),
     // At runtime the workspace swaps this list (see namesFlyout) for one with a "get" per name in use.
     custom: NAMES_CATEGORY_KEY,
     contents: namesFlyout([DEFAULT_NAME]),
