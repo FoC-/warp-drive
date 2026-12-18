@@ -1,23 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { createMouseState, mouseDown, mouseMove, mouseUp, toCanvasCoords } from "./mouse.js";
+import { centreUntouched, createMouseState, mouseDown, mouseMove, mouseUp, toCanvasCoords } from "./mouse.js";
 
 describe("mouse state", () => {
-  it("ignores moves while the button is up", () => {
+  it("follows the pointer while the button is up, without marking a click", () => {
     const m = createMouseState();
     mouseMove(m, 10, 10);
-    expect(m).toEqual({ x: 0, y: 0, z: 0, w: 0 });
+    expect(m).toMatchObject({ x: 10, y: 10, z: 0, w: 0 });
+    expect(m.w > 0).toBe(false);
+  });
+
+  it("starts in the middle of the canvas until the pointer is seen", () => {
+    const m = createMouseState();
+    centreUntouched(m, 200, 100);
+    expect(m).toMatchObject({ x: 100, y: 50 });
+    mouseMove(m, 5, 6);
+    centreUntouched(m, 200, 100);
+    expect(m).toMatchObject({ x: 5, y: 6 });
   });
 
   it("tracks drag and negates click position on release", () => {
     const m = createMouseState();
     mouseDown(m, 5, 6);
     mouseMove(m, 20, 30);
-    expect(m).toEqual({ x: 20, y: 30, z: 5, w: 6 });
+    expect(m).toMatchObject({ x: 20, y: 30, z: 5, w: 6 });
     mouseUp(m);
     expect(m.z).toBeLessThan(0);
     expect(m.w).toBeLessThan(0);
     mouseMove(m, 99, 99);
-    expect(m.x).toBe(20);
+    expect(m).toMatchObject({ x: 99, y: 99 }); // still follows, but no longer "pressed"
+    expect(m.w > 0).toBe(false);
   });
 });
 

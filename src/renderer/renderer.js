@@ -1,7 +1,7 @@
 import vertexSource from "../glsl/fullscreen.vert";
 import { createProgram } from "./program.js";
 import { buildFragmentSource, mapErrorLines } from "../glsl/template.js";
-import { createMouseState, mouseDown, mouseMove, mouseUp, toCanvasCoords } from "./mouse.js";
+import { centreUntouched, createMouseState, mouseDown, mouseMove, mouseUp, toCanvasCoords } from "./mouse.js";
 
 /**
  * Owns the WebGL2 context, a full-screen triangle, the render loop and the
@@ -149,6 +149,11 @@ export class Renderer {
     }
   }
 
+  /** While paused there is no loop, so redraw to show the effect of mouse input. */
+  #repaintIfIdle() {
+    if (!this.#rafId) this.#draw();
+  }
+
   #bindPointer() {
     const canvas = this.#canvas;
     const coords = (e) => toCanvasCoords(e.clientX, e.clientY, canvas.getBoundingClientRect(), canvas);
@@ -157,16 +162,26 @@ export class Renderer {
       this.#disposers.push(() => canvas.removeEventListener(type, handler));
     };
     on("pointerdown", (e) => {
-      canvas.setPointerCapture(e.pointerId);
+      try {
+        canvas.setPointerCapture(e.pointerId); // keep receiving moves when the drag leaves the canvas
+      } catch {
+        // Not an active pointer (e.g. a synthetic event): tracking still works while over the canvas.
+      }
       const { x, y } = coords(e);
       mouseDown(this.#mouse, x, y);
+      this.#repaintIfIdle();
     });
     on("pointermove", (e) => {
       const { x, y } = coords(e);
       mouseMove(this.#mouse, x, y);
+      this.#repaintIfIdle();
     });
-    on("pointerup", () => mouseUp(this.#mouse));
-    on("pointercancel", () => mouseUp(this.#mouse));
+    const release = () => {
+      mouseUp(this.#mouse);
+      this.#repaintIfIdle();
+    };
+    on("pointerup", release);
+    on("pointercancel", release);
   }
 
   #draw() {
@@ -179,6 +194,7 @@ export class Renderer {
     gl.uniform1f(cur.uniforms.iTime, this.#elapsed);
     gl.uniform3f(cur.uniforms.iResolution, width, height, 1);
     const m = this.#mouse;
+    centreUntouched(m, width, height);
     gl.uniform4f(cur.uniforms.iMouse, m.x, m.y, m.z, m.w);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

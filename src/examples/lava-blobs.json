@@ -51,331 +51,9 @@
                             "inputs": {
                               "D": {
                                 "block": {
-                                  "type": "shape_smooth_union",
-                                  "inputs": {
-                                    "A": {
-                                      "block": {
-                                        "type": "shape_smooth_union",
-                                        "inputs": {
-                                          "A": {
-                                            "block": {
-                                              "type": "shape_circle",
-                                              "inputs": {
-                                                "P": {
-                                                  "block": {
-                                                    "type": "tf_translate",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "motion_wave",
-                                                          "inputs": {
-                                                            "X": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0
-                                                                }
-                                                              }
-                                                            },
-                                                            "A": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0.6
-                                                                }
-                                                              }
-                                                            },
-                                                            "F": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1
-                                                                }
-                                                              }
-                                                            },
-                                                            "S": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0.7
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      },
-                                                      "Y": {
-                                                        "block": {
-                                                          "type": "motion_wave",
-                                                          "inputs": {
-                                                            "X": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1.5
-                                                                }
-                                                              }
-                                                            },
-                                                            "A": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0.4
-                                                                }
-                                                              }
-                                                            },
-                                                            "F": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1
-                                                                }
-                                                              }
-                                                            },
-                                                            "S": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1.1
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                },
-                                                "R": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 0.25
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          "B": {
-                                            "block": {
-                                              "type": "shape_circle",
-                                              "inputs": {
-                                                "P": {
-                                                  "block": {
-                                                    "type": "tf_translate",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "motion_wave",
-                                                          "inputs": {
-                                                            "X": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 2
-                                                                }
-                                                              }
-                                                            },
-                                                            "A": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0.5
-                                                                }
-                                                              }
-                                                            },
-                                                            "F": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1
-                                                                }
-                                                              }
-                                                            },
-                                                            "S": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1.3
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      },
-                                                      "Y": {
-                                                        "block": {
-                                                          "type": "motion_wave",
-                                                          "inputs": {
-                                                            "X": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 4
-                                                                }
-                                                              }
-                                                            },
-                                                            "A": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0.5
-                                                                }
-                                                              }
-                                                            },
-                                                            "F": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 1
-                                                                }
-                                                              }
-                                                            },
-                                                            "S": {
-                                                              "block": {
-                                                                "type": "val_number",
-                                                                "fields": {
-                                                                  "VALUE": 0.6
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                },
-                                                "R": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 0.22
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          "K": {
-                                            "block": {
-                                              "type": "val_number",
-                                              "fields": {
-                                                "VALUE": 0.4
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "B": {
-                                      "block": {
-                                        "type": "shape_circle",
-                                        "inputs": {
-                                          "P": {
-                                            "block": {
-                                              "type": "tf_translate",
-                                              "inputs": {
-                                                "X": {
-                                                  "block": {
-                                                    "type": "motion_wave",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 5
-                                                          }
-                                                        }
-                                                      },
-                                                      "A": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.4
-                                                          }
-                                                        }
-                                                      },
-                                                      "F": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1
-                                                          }
-                                                        }
-                                                      },
-                                                      "S": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.5
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                },
-                                                "Y": {
-                                                  "block": {
-                                                    "type": "motion_wave",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 3
-                                                          }
-                                                        }
-                                                      },
-                                                      "A": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.6
-                                                          }
-                                                        }
-                                                      },
-                                                      "F": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1
-                                                          }
-                                                        }
-                                                      },
-                                                      "S": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.9
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          "R": {
-                                            "block": {
-                                              "type": "val_number",
-                                              "fields": {
-                                                "VALUE": 0.2
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "K": {
-                                      "block": {
-                                        "type": "val_number",
-                                        "fields": {
-                                          "VALUE": 0.4
-                                        }
-                                      }
-                                    }
+                                  "type": "name_get",
+                                  "fields": {
+                                    "NAME": "lava"
                                   }
                                 }
                               },
@@ -407,331 +85,9 @@
                       "inputs": {
                         "D": {
                           "block": {
-                            "type": "shape_smooth_union",
-                            "inputs": {
-                              "A": {
-                                "block": {
-                                  "type": "shape_smooth_union",
-                                  "inputs": {
-                                    "A": {
-                                      "block": {
-                                        "type": "shape_circle",
-                                        "inputs": {
-                                          "P": {
-                                            "block": {
-                                              "type": "tf_translate",
-                                              "inputs": {
-                                                "X": {
-                                                  "block": {
-                                                    "type": "motion_wave",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0
-                                                          }
-                                                        }
-                                                      },
-                                                      "A": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.6
-                                                          }
-                                                        }
-                                                      },
-                                                      "F": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1
-                                                          }
-                                                        }
-                                                      },
-                                                      "S": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.7
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                },
-                                                "Y": {
-                                                  "block": {
-                                                    "type": "motion_wave",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1.5
-                                                          }
-                                                        }
-                                                      },
-                                                      "A": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.4
-                                                          }
-                                                        }
-                                                      },
-                                                      "F": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1
-                                                          }
-                                                        }
-                                                      },
-                                                      "S": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1.1
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          "R": {
-                                            "block": {
-                                              "type": "val_number",
-                                              "fields": {
-                                                "VALUE": 0.25
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "B": {
-                                      "block": {
-                                        "type": "shape_circle",
-                                        "inputs": {
-                                          "P": {
-                                            "block": {
-                                              "type": "tf_translate",
-                                              "inputs": {
-                                                "X": {
-                                                  "block": {
-                                                    "type": "motion_wave",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 2
-                                                          }
-                                                        }
-                                                      },
-                                                      "A": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.5
-                                                          }
-                                                        }
-                                                      },
-                                                      "F": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1
-                                                          }
-                                                        }
-                                                      },
-                                                      "S": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1.3
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                },
-                                                "Y": {
-                                                  "block": {
-                                                    "type": "motion_wave",
-                                                    "inputs": {
-                                                      "X": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 4
-                                                          }
-                                                        }
-                                                      },
-                                                      "A": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.5
-                                                          }
-                                                        }
-                                                      },
-                                                      "F": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 1
-                                                          }
-                                                        }
-                                                      },
-                                                      "S": {
-                                                        "block": {
-                                                          "type": "val_number",
-                                                          "fields": {
-                                                            "VALUE": 0.6
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          "R": {
-                                            "block": {
-                                              "type": "val_number",
-                                              "fields": {
-                                                "VALUE": 0.22
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "K": {
-                                      "block": {
-                                        "type": "val_number",
-                                        "fields": {
-                                          "VALUE": 0.4
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "B": {
-                                "block": {
-                                  "type": "shape_circle",
-                                  "inputs": {
-                                    "P": {
-                                      "block": {
-                                        "type": "tf_translate",
-                                        "inputs": {
-                                          "X": {
-                                            "block": {
-                                              "type": "motion_wave",
-                                              "inputs": {
-                                                "X": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 5
-                                                    }
-                                                  }
-                                                },
-                                                "A": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 0.4
-                                                    }
-                                                  }
-                                                },
-                                                "F": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 1
-                                                    }
-                                                  }
-                                                },
-                                                "S": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 0.5
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          },
-                                          "Y": {
-                                            "block": {
-                                              "type": "motion_wave",
-                                              "inputs": {
-                                                "X": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 3
-                                                    }
-                                                  }
-                                                },
-                                                "A": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 0.6
-                                                    }
-                                                  }
-                                                },
-                                                "F": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 1
-                                                    }
-                                                  }
-                                                },
-                                                "S": {
-                                                  "block": {
-                                                    "type": "val_number",
-                                                    "fields": {
-                                                      "VALUE": 0.9
-                                                    }
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    },
-                                    "R": {
-                                      "block": {
-                                        "type": "val_number",
-                                        "fields": {
-                                          "VALUE": 0.2
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "K": {
-                                "block": {
-                                  "type": "val_number",
-                                  "fields": {
-                                    "VALUE": 0.4
-                                  }
-                                }
-                              }
+                            "type": "name_get",
+                            "fields": {
+                              "NAME": "lava"
                             }
                           }
                         },
@@ -748,6 +104,400 @@
                             "type": "val_number",
                             "fields": {
                               "VALUE": 0.03
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "blob 1"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "shape_circle",
+                      "inputs": {
+                        "P": {
+                          "block": {
+                            "type": "tf_translate",
+                            "inputs": {
+                              "X": {
+                                "block": {
+                                  "type": "motion_wave",
+                                  "inputs": {
+                                    "X": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0
+                                        }
+                                      }
+                                    },
+                                    "A": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.6
+                                        }
+                                      }
+                                    },
+                                    "F": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1
+                                        }
+                                      }
+                                    },
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.7
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "Y": {
+                                "block": {
+                                  "type": "motion_wave",
+                                  "inputs": {
+                                    "X": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1.5
+                                        }
+                                      }
+                                    },
+                                    "A": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.4
+                                        }
+                                      }
+                                    },
+                                    "F": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1
+                                        }
+                                      }
+                                    },
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1.1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "R": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.25
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "blob 2"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "shape_circle",
+                          "inputs": {
+                            "P": {
+                              "block": {
+                                "type": "tf_translate",
+                                "inputs": {
+                                  "X": {
+                                    "block": {
+                                      "type": "motion_wave",
+                                      "inputs": {
+                                        "X": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 2
+                                            }
+                                          }
+                                        },
+                                        "A": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 0.5
+                                            }
+                                          }
+                                        },
+                                        "F": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 1
+                                            }
+                                          }
+                                        },
+                                        "S": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 1.3
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "Y": {
+                                    "block": {
+                                      "type": "motion_wave",
+                                      "inputs": {
+                                        "X": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 4
+                                            }
+                                          }
+                                        },
+                                        "A": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 0.5
+                                            }
+                                          }
+                                        },
+                                        "F": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 1
+                                            }
+                                          }
+                                        },
+                                        "S": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 0.6
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "R": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 0.22
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "name_set",
+                        "fields": {
+                          "NAME": "blob 3"
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "shape_circle",
+                              "inputs": {
+                                "P": {
+                                  "block": {
+                                    "type": "tf_translate",
+                                    "inputs": {
+                                      "X": {
+                                        "block": {
+                                          "type": "motion_wave",
+                                          "inputs": {
+                                            "X": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 5
+                                                }
+                                              }
+                                            },
+                                            "A": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 0.4
+                                                }
+                                              }
+                                            },
+                                            "F": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 1
+                                                }
+                                              }
+                                            },
+                                            "S": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 0.5
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "Y": {
+                                        "block": {
+                                          "type": "motion_wave",
+                                          "inputs": {
+                                            "X": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 3
+                                                }
+                                              }
+                                            },
+                                            "A": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 0.6
+                                                }
+                                              }
+                                            },
+                                            "F": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 1
+                                                }
+                                              }
+                                            },
+                                            "S": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 0.9
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "R": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 0.2
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "next": {
+                          "block": {
+                            "type": "name_set",
+                            "fields": {
+                              "NAME": "lava"
+                            },
+                            "inputs": {
+                              "VALUE": {
+                                "block": {
+                                  "type": "shape_smooth_union",
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "shape_smooth_union",
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "name_get",
+                                              "fields": {
+                                                "NAME": "blob 1"
+                                              }
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "name_get",
+                                              "fields": {
+                                                "NAME": "blob 2"
+                                              }
+                                            }
+                                          },
+                                          "K": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.4
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "name_get",
+                                        "fields": {
+                                          "NAME": "blob 3"
+                                        }
+                                      }
+                                    },
+                                    "K": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.4
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         }

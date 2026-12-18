@@ -1,6 +1,13 @@
 import { copyText } from "./clipboard.js";
 import { listen } from "./dom.js";
 
+/** Briefly highlight an element so a change is noticeable (restarts the CSS animation). */
+function flash(el) {
+  el.classList.remove("flash");
+  void el.offsetWidth; // let the browser see the class removal
+  el.classList.add("flash");
+}
+
 /**
  * Collapsible panel showing the generated GLSL, with a Copy button.
  *
@@ -11,8 +18,15 @@ export function createCodePanel({ toggle, panel, code, copy }) {
   let current = "";
   let timer = 0;
 
+  /** Show the interesting part: the helper functions on top rarely change, mainImage does. */
+  let mainStart = null;
+  const scrollToMain = () => {
+    code.scrollTop = mainStart ? mainStart.offsetTop : 0;
+  };
+
   const setOpen = (open) => {
     panel.hidden = !open;
+    if (open) scrollToMain();
     toggle.setAttribute("aria-expanded", String(open));
   };
   setOpen(false);
@@ -30,8 +44,19 @@ export function createCodePanel({ toggle, panel, code, copy }) {
 
   return {
     setCode(glsl) {
+      const changed = glsl !== current;
       current = glsl;
-      code.textContent = glsl;
+      const at = glsl.lastIndexOf("void mainImage");
+      mainStart = null;
+      if (at <= 0) {
+        code.textContent = glsl;
+      } else {
+        mainStart = document.createElement("span");
+        mainStart.textContent = glsl.slice(at);
+        code.replaceChildren(glsl.slice(0, at), mainStart);
+      }
+      scrollToMain();
+      if (changed) flash(code);
     },
     dispose() {
       clearTimeout(timer);

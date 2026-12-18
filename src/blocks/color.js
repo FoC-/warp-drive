@@ -1,7 +1,7 @@
 import "../fields/colour-picker.js";
 import { FLOAT, VEC2, VEC3 } from "../glsl/types.js";
 import { UV_CODE } from "./inputs.js";
-import { COLOUR, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { COLOUR, blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
 import { toGlslFloat } from "./format.js";
 
 /**
@@ -28,39 +28,44 @@ export const color = {
       colour: COLOUR.vec3,
       tooltip: "Pick a color",
     },
-    {
+    blockDef({
       type: "color_palette",
-      message0: "palette t %1 a %2 b %3 c %4 d %5",
-      args0: [
-        valueInput("T"),
-        valueInput("A", VEC3),
-        valueInput("B", VEC3),
-        valueInput("C", VEC3),
-        valueInput("D", VEC3),
+      title: "palette",
+      rows: [
+        ["t", valueInput("T")],
+        ["a", valueInput("A", VEC3)],
+        ["b", valueInput("B", VEC3)],
+        ["c", valueInput("C", VEC3)],
+        ["d", valueInput("D", VEC3)],
       ],
-      inputsInline: true,
       output: VEC3,
       colour: COLOUR.vec3,
       tooltip: "Smooth color cycle (Inigo Quilez cosine palette): a + b * cos(2π(c·t + d))",
-    },
-    {
+    }),
+    blockDef({
       type: "color_gradient",
-      message0: "gradient bottom %1 top %2 at %3",
-      args0: [valueInput("A", VEC3), valueInput("B", VEC3), valueInput("P", VEC2)],
-      inputsInline: true,
+      title: "gradient",
+      rows: [
+        ["bottom", valueInput("A", VEC3)],
+        ["top", valueInput("B", VEC3)],
+        ["position", valueInput("P", VEC2)],
+      ],
       output: VEC3,
       colour: COLOUR.vec3,
       tooltip: "Blend from the bottom color to the top color down the screen",
-    },
-    {
+    }),
+    blockDef({
       type: "color_hsv",
-      message0: "color from hue %1 saturation %2 brightness %3",
-      args0: [valueInput("H"), valueInput("S"), valueInput("V")],
-      inputsInline: true,
+      title: "color from",
+      rows: [
+        ["hue", valueInput("H")],
+        ["saturation", valueInput("S")],
+        ["brightness", valueInput("V")],
+      ],
       output: VEC3,
       colour: COLOUR.vec3,
       tooltip: "Hue goes 0..1 around the color wheel",
-    },
+    }),
   ],
   generators: {
     color_picker: (block) => typed(hexToVec3(block.getFieldValue("COLOUR")), VEC3),

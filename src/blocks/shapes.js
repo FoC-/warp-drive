@@ -1,6 +1,6 @@
 import { FLOAT, VEC2, VEC3 } from "../glsl/types.js";
 import { UV_CODE } from "./inputs.js";
-import { shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
 
 const SHAPE_COLOUR = 330;
 
@@ -9,15 +9,11 @@ const position = (block, ctx) => ctx.input(block, "P", { type: VEC2, fallback: U
 const num = (block, ctx, name, fallback) => ctx.input(block, name, { type: FLOAT, fallback }).code;
 
 const P = valueInput("P", VEC2);
-const shapeDef = (type, message0, args0, tooltip) => ({
-  type,
-  message0,
-  args0,
-  inputsInline: true,
-  output: FLOAT,
-  colour: SHAPE_COLOUR,
-  tooltip,
-});
+const AT = ["position", P, ""];
+const shapeDef = (type, title, rows, tooltip, extra) =>
+  blockDef({ type, title, rows, output: FLOAT, colour: SHAPE_COLOUR, tooltip, ...extra });
+/** A shape-to-color block (result is a vec3 colour). */
+const colorDef = (type, title, rows, tooltip) => shapeDef(type, title, rows, tooltip, { output: VEC3, colour: 20 });
 
 /**
  * Shapes are signed distance functions: a Float that is negative inside the
@@ -29,53 +25,94 @@ export const shapes = {
   definitions: [
     shapeDef(
       "shape_circle",
-      "circle at %1 radius %2",
-      [P, valueInput("R")],
+      "circle",
+      [AT, ["radius", valueInput("R")]],
       "Distance to a circle centered on the origin"
     ),
     shapeDef(
       "shape_box",
-      "box at %1 half width %2 half height %3",
-      [P, valueInput("W"), valueInput("H")],
+      "box",
+      [AT, ["half width", valueInput("W")], ["half height", valueInput("H")]],
       "Distance to a rectangle centered on the origin"
     ),
     shapeDef(
       "shape_ring",
-      "ring at %1 radius %2 thickness %3",
-      [P, valueInput("R"), valueInput("T")],
+      "ring",
+      [AT, ["radius", valueInput("R")], ["thickness", valueInput("T")]],
       "Distance to a thin ring"
     ),
     shapeDef(
       "shape_line",
-      "line at %1 from %2 to %3 thickness %4",
-      [P, valueInput("A", VEC2), valueInput("B", VEC2), valueInput("T")],
+      "line",
+      [AT, ["from", valueInput("A", VEC2)], ["to", valueInput("B", VEC2)], ["thickness", valueInput("T")]],
       "Distance to a line segment"
     ),
-    shapeDef("shape_union", "union %1 %2", [anyFloat("A"), anyFloat("B")], "Both shapes together"),
-    shapeDef("shape_subtract", "%1 minus %2", [anyFloat("A"), anyFloat("B")], "Cut the second shape out of the first"),
-    shapeDef("shape_intersect", "intersect %1 %2", [anyFloat("A"), anyFloat("B")], "Only where both shapes overlap"),
+    shapeDef(
+      "shape_union",
+      "union",
+      [
+        ["shape", anyFloat("A")],
+        ["and", anyFloat("B")],
+      ],
+      "Both shapes together"
+    ),
+    shapeDef(
+      "shape_subtract",
+      "subtract",
+      [
+        ["from", anyFloat("A")],
+        ["cut out", anyFloat("B")],
+      ],
+      "Cut the second shape out of the first"
+    ),
+    shapeDef(
+      "shape_intersect",
+      "intersect",
+      [
+        ["shape", anyFloat("A")],
+        ["and", anyFloat("B")],
+      ],
+      "Only where both shapes overlap"
+    ),
     shapeDef(
       "shape_smooth_union",
-      "smooth union %1 %2 blend %3",
-      [anyFloat("A"), anyFloat("B"), valueInput("K")],
+      "smooth union",
+      [
+        ["shape", anyFloat("A")],
+        ["and", anyFloat("B")],
+        ["blend", valueInput("K")],
+      ],
       "Both shapes together, with a gooey blend"
     ),
     colorDef(
       "shape_fill",
-      "fill shape %1 color %2 softness %3",
-      [valueInput("D"), valueInput("C", VEC3), valueInput("S")],
+      "fill",
+      [
+        ["shape", valueInput("D")],
+        ["color", valueInput("C", VEC3)],
+        ["softness", valueInput("S")],
+      ],
       "Solid color inside the shape, soft edge"
     ),
     colorDef(
       "shape_outline",
-      "outline shape %1 color %2 thickness %3 softness %4",
-      [valueInput("D"), valueInput("C", VEC3), valueInput("T"), valueInput("S")],
+      "outline",
+      [
+        ["shape", valueInput("D")],
+        ["color", valueInput("C", VEC3)],
+        ["thickness", valueInput("T")],
+        ["softness", valueInput("S")],
+      ],
       "Only the edge of the shape"
     ),
     colorDef(
       "shape_glow",
-      "glow around shape %1 color %2 size %3",
-      [valueInput("D"), valueInput("C", VEC3), valueInput("S")],
+      "glow",
+      [
+        ["shape", valueInput("D")],
+        ["color", valueInput("C", VEC3)],
+        ["size", valueInput("S")],
+      ],
       "A bright halo around the edge"
     ),
   ],
@@ -158,9 +195,4 @@ function color(block, ctx) {
 /** Float input for shape operators (shapes are plain floats). */
 function anyFloat(name) {
   return valueInput(name, FLOAT);
-}
-
-/** A shape-to-color block definition (result is a Vec3 colour). */
-function colorDef(type, message0, args0, tooltip) {
-  return { ...shapeDef(type, message0, args0, tooltip), output: VEC3, colour: 20 };
 }

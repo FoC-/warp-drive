@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import * as Blockly from "blockly/core";
-import { DEFAULT_MAIN_IMAGE, generateGlsl } from "./generator.js";
+import { DEFAULT_MAIN_IMAGE, generateGlsl, generateProgram } from "./generator.js";
 import { modules, registerBlocks } from "../blocks/index.js";
 import { examples } from "../examples/index.js";
 import { hexToVec3 } from "../blocks/color.js";
@@ -79,6 +79,15 @@ describe("generateGlsl", () => {
       expect(code, ex.id).toContain("void mainImage");
       expect(code, ex.id).not.toMatch(/undefined|NaN|\[object/);
       expect(code, ex.id).not.toBe(DEFAULT_MAIN_IMAGE);
+    }
+  });
+
+  it("bundled examples have no block warnings, and the mouse ones use the mouse", () => {
+    for (const ex of examples) {
+      const ws = new Blockly.Workspace();
+      Blockly.serialization.workspaces.load(ex.workspace, ws);
+      expect([...generateProgram(ws).diagnostics.values()], ex.id).toEqual([]);
+      if (/mouse|drag/i.test(ex.name)) expect(generateGlsl(ws), ex.id).toContain("iMouse");
     }
   });
 

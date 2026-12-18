@@ -3,7 +3,8 @@ import * as English from "blockly/msg/en";
 import { buildToolbox } from "./toolbox.js";
 import { registerBlocks } from "../blocks/index.js";
 import { debounce } from "../util/debounce.js";
-import { updateFinalColorWarnings } from "./warnings.js";
+import { randomizeWorkspace } from "./randomize.js";
+import { NAMES_CATEGORY_KEY, namesFlyout } from "../blocks/names.js";
 
 Blockly.setLocale(English);
 
@@ -35,6 +36,8 @@ const darkTheme = Blockly.Theme.defineTheme("warpDark", {
  * @returns {{
  *   workspace: Blockly.WorkspaceSvg,
  *   loadState: (state: object, options?: { keepUndo?: boolean }) => void,
+ *   randomize: (rng?: () => number) => void,
+ *   undo: (redo?: boolean) => void,
  *   serialize: () => object,
  *   dispose: () => void
  * }}
@@ -51,10 +54,14 @@ export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) 
     zoom: { controls: true, wheel: true, startScale: 1 },
   });
 
-  const notify = debounce(() => {
-    updateFinalColorWarnings(workspace);
-    onChange(workspace);
-  }, debounceMs);
+  // The "Names" category lists a `get` block for every name that is set in the workspace right now.
+  workspace.registerToolboxCategoryCallback(NAMES_CATEGORY_KEY, (ws) =>
+    namesFlyout(ws.getBlocksByType("name_set", false).map((b) => b.getFieldValue("NAME")))
+  );
+
+  // Every way the program can change (editing, undo, redo, loading, tidy …) raises a
+  // non-UI Blockly event, so this one listener is the single source of "something changed".
+  const notify = debounce(() => onChange(workspace), debounceMs);
   workspace.addChangeListener((event) => {
     if (event.isUiEvent) return;
     notify();
@@ -75,6 +82,17 @@ export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) 
       // recordUndo makes the whole load one undoable step; otherwise history is reset.
       Blockly.serialization.workspaces.load(state, workspace, { recordUndo: keepUndo });
       if (!keepUndo) workspace.clearUndo();
+    },
+    /**
+     * Randomize field values in place as ONE undoable step (recorded immediately).
+     * @param {() => number} [rng]
+     */
+    randomize(rng) {
+      randomizeWorkspace(workspace, Blockly.Events, rng);
+    },
+    /** Undo or redo one step. @param {boolean} [redo] */
+    undo(redo = false) {
+      workspace.undo(redo);
     },
     /** @returns {object} The current program as a serializable state. */
     serialize: () => Blockly.serialization.workspaces.save(workspace),

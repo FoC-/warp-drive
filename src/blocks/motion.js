@@ -1,29 +1,32 @@
 import { FLOAT, VEC2, coerce, dimOf } from "../glsl/types.js";
-import { COLOUR, anyInput, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { COLOUR, anyInput, blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
 
 const num = (block, ctx, name, fallback) => ctx.input(block, name, { type: FLOAT, fallback }).code;
 
 /** Time-based movement and randomness. @type {import("./def.js").BlockModule} */
 export const motion = {
   definitions: [
-    {
+    blockDef({
       type: "motion_wave",
-      message0: "wave of %1 amplitude %2 frequency %3 speed %4",
-      args0: [valueInput("X"), valueInput("A"), valueInput("F"), valueInput("S")],
-      inputsInline: true,
+      title: "wave",
+      rows: [
+        ["of", valueInput("X")],
+        ["amplitude", valueInput("A")],
+        ["frequency", valueInput("F")],
+        ["speed", valueInput("S")],
+      ],
       output: FLOAT,
       colour: COLOUR.float,
       tooltip: "amplitude × sin(x × frequency + time × speed): goes up and down, from -amplitude to +amplitude",
-    },
-    {
+    }),
+    blockDef({
       type: "motion_pulse",
-      message0: "pulse %1 times per second",
-      args0: [valueInput("S")],
-      inputsInline: true,
+      title: "pulse",
+      rows: [["speed", valueInput("S")]],
       output: FLOAT,
       colour: COLOUR.float,
       tooltip: "Smoothly goes 0 → 1 → 0 over and over",
-    },
+    }),
     {
       type: "motion_random",
       message0: "random from %1",

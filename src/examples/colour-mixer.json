@@ -1,0 +1,460 @@
+{
+  "name": "Colour mixer (move mouse)",
+  "order": 16,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "color_hsv",
+                "inputs": {
+                  "H": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "name_get",
+                            "fields": {
+                              "NAME": "hue"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "name_get",
+                                  "fields": {
+                                    "NAME": "distance"
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.15
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "S": {
+                    "block": {
+                      "type": "name_get",
+                      "fields": {
+                        "NAME": "saturation"
+                      }
+                    }
+                  },
+                  "V": {
+                    "block": {
+                      "type": "name_get",
+                      "fields": {
+                        "NAME": "bright"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "mouse"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "in_mouse"
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "hue"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "math_op",
+                          "fields": {
+                            "OP": "ADD"
+                          },
+                          "inputs": {
+                            "A": {
+                              "block": {
+                                "type": "math_op",
+                                "fields": {
+                                  "OP": "MUL"
+                                },
+                                "inputs": {
+                                  "A": {
+                                    "block": {
+                                      "type": "val_get",
+                                      "fields": {
+                                        "COMPONENT": "X"
+                                      },
+                                      "inputs": {
+                                        "V": {
+                                          "block": {
+                                            "type": "name_get",
+                                            "fields": {
+                                              "NAME": "mouse"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "B": {
+                                    "block": {
+                                      "type": "val_number",
+                                      "fields": {
+                                        "VALUE": 0.5
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "B": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 0.5
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "name_set",
+                        "fields": {
+                          "NAME": "saturation"
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "math_clamp",
+                              "inputs": {
+                                "X": {
+                                  "block": {
+                                    "type": "math_op",
+                                    "fields": {
+                                      "OP": "ADD"
+                                    },
+                                    "inputs": {
+                                      "A": {
+                                        "block": {
+                                          "type": "val_number",
+                                          "fields": {
+                                            "VALUE": 0.3
+                                          }
+                                        }
+                                      },
+                                      "B": {
+                                        "block": {
+                                          "type": "math_op",
+                                          "fields": {
+                                            "OP": "MUL"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "math_op",
+                                                "fields": {
+                                                  "OP": "ADD"
+                                                },
+                                                "inputs": {
+                                                  "A": {
+                                                    "block": {
+                                                      "type": "math_op",
+                                                      "fields": {
+                                                        "OP": "MUL"
+                                                      },
+                                                      "inputs": {
+                                                        "A": {
+                                                          "block": {
+                                                            "type": "val_get",
+                                                            "fields": {
+                                                              "COMPONENT": "Y"
+                                                            },
+                                                            "inputs": {
+                                                              "V": {
+                                                                "block": {
+                                                                  "type": "name_get",
+                                                                  "fields": {
+                                                                    "NAME": "mouse"
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        "B": {
+                                                          "block": {
+                                                            "type": "val_number",
+                                                            "fields": {
+                                                              "VALUE": 0.5
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  "B": {
+                                                    "block": {
+                                                      "type": "val_number",
+                                                      "fields": {
+                                                        "VALUE": 0.5
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "val_number",
+                                                "fields": {
+                                                  "VALUE": 0.7
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "LO": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 0
+                                    }
+                                  }
+                                },
+                                "HI": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 1
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "next": {
+                          "block": {
+                            "type": "name_set",
+                            "fields": {
+                              "NAME": "distance"
+                            },
+                            "inputs": {
+                              "VALUE": {
+                                "block": {
+                                  "type": "math_length",
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_uv"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "next": {
+                              "block": {
+                                "type": "name_set",
+                                "fields": {
+                                  "NAME": "bright"
+                                },
+                                "inputs": {
+                                  "VALUE": {
+                                    "block": {
+                                      "type": "math_op",
+                                      "fields": {
+                                        "OP": "SUB"
+                                      },
+                                      "inputs": {
+                                        "A": {
+                                          "block": {
+                                            "type": "math_op",
+                                            "fields": {
+                                              "OP": "ADD"
+                                            },
+                                            "inputs": {
+                                              "A": {
+                                                "block": {
+                                                  "type": "val_number",
+                                                  "fields": {
+                                                    "VALUE": 0.8
+                                                  }
+                                                }
+                                              },
+                                              "B": {
+                                                "block": {
+                                                  "type": "math_op",
+                                                  "fields": {
+                                                    "OP": "MUL"
+                                                  },
+                                                  "inputs": {
+                                                    "A": {
+                                                      "block": {
+                                                        "type": "math_fn1",
+                                                        "fields": {
+                                                          "FN": "sin"
+                                                        },
+                                                        "inputs": {
+                                                          "A": {
+                                                            "block": {
+                                                              "type": "math_op",
+                                                              "fields": {
+                                                                "OP": "SUB"
+                                                              },
+                                                              "inputs": {
+                                                                "A": {
+                                                                  "block": {
+                                                                    "type": "math_op",
+                                                                    "fields": {
+                                                                      "OP": "MUL"
+                                                                    },
+                                                                    "inputs": {
+                                                                      "A": {
+                                                                        "block": {
+                                                                          "type": "name_get",
+                                                                          "fields": {
+                                                                            "NAME": "distance"
+                                                                          }
+                                                                        }
+                                                                      },
+                                                                      "B": {
+                                                                        "block": {
+                                                                          "type": "val_number",
+                                                                          "fields": {
+                                                                            "VALUE": 14
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                },
+                                                                "B": {
+                                                                  "block": {
+                                                                    "type": "math_op",
+                                                                    "fields": {
+                                                                      "OP": "MUL"
+                                                                    },
+                                                                    "inputs": {
+                                                                      "A": {
+                                                                        "block": {
+                                                                          "type": "in_time"
+                                                                        }
+                                                                      },
+                                                                      "B": {
+                                                                        "block": {
+                                                                          "type": "val_number",
+                                                                          "fields": {
+                                                                            "VALUE": 2
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    },
+                                                    "B": {
+                                                      "block": {
+                                                        "type": "val_number",
+                                                        "fields": {
+                                                          "VALUE": 0.2
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "B": {
+                                          "block": {
+                                            "type": "math_op",
+                                            "fields": {
+                                              "OP": "MUL"
+                                            },
+                                            "inputs": {
+                                              "A": {
+                                                "block": {
+                                                  "type": "name_get",
+                                                  "fields": {
+                                                    "NAME": "distance"
+                                                  }
+                                                }
+                                              },
+                                              "B": {
+                                                "block": {
+                                                  "type": "val_number",
+                                                  "fields": {
+                                                    "VALUE": 0.3
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "x": 40,
+          "y": 40
+        }
+      ]
+    }
+  }
+}

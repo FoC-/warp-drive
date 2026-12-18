@@ -31,14 +31,25 @@ npm run format     # prettier --write (format:check to only verify)
 | Examples          | Load a ready-made program (replaces your blocks).                                |
 | Randomize         | Tweak numbers, colors and operators of the current program. Undo brings it back. |
 | Undo / Redo       | Step through edits (Ctrl+Z / Ctrl+Y also work).                                  |
+| Tidy              | Line the loose block stacks up neatly.                                           |
 | Share             | Copy a link with the program in the URL hash. Opening it loads the program.      |
 | New / Reset       | Remove all blocks / go back to the starter example.                              |
 | Code              | Show or hide the generated GLSL.                                                 |
 | Pause, Fullscreen | Over the canvas. The animation also pauses while the tab is hidden.              |
 
-Click a number to get a slider, click a color swatch to pick any color. Drag on the canvas to move
-`mouse`. A program needs a **final color** block (or a **raw shader** block); with neither, a
+Click a number to get a slider, click a color swatch to pick any color. Move the pointer over the canvas
+to move `mouse`; holding the button down makes `mouse pressed` 1. A program needs a **final color** block (or a **raw shader** block); with neither, a
 default gradient is shown. Extra final blocks show a warning because only the first is used.
+
+### Named values (keeping big programs readable)
+
+Inside **final color** there is a `steps` stack. Put `set name to …` blocks there to compute
+something once and name it; use `get name` anywhere below (the **Names** category lists a `get`
+for every name you have set). Steps run top to bottom and a name takes the type of its value
+(number, vec2, vec3, vec4), so a program reads like a short recipe. Names are not case sensitive
+(`Big Ring` = `big_ring`). A `set` that is empty, badly named, repeated, or outside final color, and a
+`get` of a name that is not set above it, show a warning on the block and fall back to a safe value
+(`0.0`, or "skipped") so the GLSL is always valid.
 
 ## How it works
 
@@ -53,7 +64,7 @@ Blockly workspace ──► generateGlsl() ──► template ──► Renderer
 2. Generators return `{ code, type }` where `type` is `Float`, `Vec2`, `Vec3` or `Vec4`. The codegen
    context (`src/glsl/codegen.js`) converts between types in one place (`coerce` in
    `src/glsl/types.js`), so a float plugged into a vec input just works.
-3. `generateGlsl(workspace)` produces `mainImage` code (plus small helper functions on demand).
+3. `generateProgram(workspace)` returns `{ glsl, diagnostics }` (`generateGlsl` is the text only): `mainImage` code (plus small helper functions on demand).
    `buildFragmentSource` wraps it into a full `#version 300 es` shader with the Shadertoy uniforms
    `iTime`, `iResolution` and `iMouse`.
 4. `Renderer.setFragmentSource` compiles it. On failure it returns `{ ok: false, error }` and keeps
@@ -66,11 +77,11 @@ index.html                 markup only; loads src/main.js
 src/main.js                wiring: renderer, editor, toolbar, startup/restore
 src/styles.css             all styles (dark theme, responsive layout)
 src/blocks/                block modules + registry (index.js); one file per toolbox category
-  def.js                   shared helpers, colors per type, module typedef
-  inputs.js values.js math.js transforms.js shapes.js motion.js color.js output.js advanced.js
+  def.js                   shared helpers (blockDef layout helper), colors per type, module typedef
+  inputs.js values.js names.js math.js transforms.js shapes.js motion.js color.js output.js advanced.js
 src/fields/                custom Blockly fields (slider number, colour picker, code text)
 src/blockly/               Blockly glue: workspace.js, generator.js, randomize.js, warnings.js
-src/glsl/                  types.js (type system), codegen.js, helpers.js (GLSL helper functions),
+src/glsl/                  types.js (type system), names.js (named values), codegen.js, helpers.js (GLSL helper functions),
                            template.js (shader wrapper, error line mapping), fullscreen.vert
 src/renderer/              Renderer (WebGL2 loop, uniforms), program.js (compile/link), mouse.js
 src/examples/              one JSON file per example + index.js loader
@@ -86,8 +97,9 @@ Tests sit next to the code (`*.test.js`). Generators are tested on real headless
 ### Add a block
 
 1. Pick the module in `src/blocks/` that fits (or create a new one, see below).
-2. Add a definition to `definitions` (Blockly JSON). Use `valueInput(name, type)` for inputs and the
-   `COLOUR` hue for the output type, e.g. `COLOUR.float`.
+2. Add a definition to `definitions`. Prefer `blockDef({ type, title, rows, output, colour, tooltip })`
+   from `def.js`: `rows` is a list of `[label, valueInput(name, type)]`. Use the `COLOUR` hue for the
+   output type, e.g. `COLOUR.float`. (Plain Blockly JSON works too.)
 3. Add a generator under the same block type in `generators`. Read inputs with
    `ctx.input(block, "NAME", { type, fallback })`; the fallback is used when nothing is connected.
    Return `typed(code, type)`. Always parenthesize operators and use `toGlslFloat` for numbers.
@@ -95,6 +107,12 @@ Tests sit next to the code (`*.test.js`). Generators are tested on real headless
    friendly defaults).
 5. Run `npm test`: the registry tests fail if a block has no generator, is missing from the toolbox,
    or declares a field Blockly cannot create.
+
+**Layout.** `blockDef` lays a block out one of two ways: _inline_ (`title label [▢] label [▢]` on one
+row) or _vertical_ (title on top, one `label [▢]` row per input). By default a block with two or more
+value inputs is vertical and everything smaller is inline; force either with the `inline` option
+(`inline: true` / `inline: false`), a one-word change per block. A row may carry a third element, the
+label to use in the inline layout (`["x", valueInput("X"), "by x"]`).
 
 To add a whole category: create `src/blocks/yourthing.js` exporting a block module
 (`{ definitions, generators, category }`) and append it to `modules` in `src/blocks/index.js`.

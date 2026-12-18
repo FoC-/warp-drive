@@ -42,6 +42,13 @@ export const inputs = {
       colour: COLOUR.vec2,
       tooltip: "Mouse position while dragging, in the same units as uv",
     },
+    {
+      type: "in_mouse_down",
+      message0: "mouse pressed (0 or 1)",
+      output: FLOAT,
+      colour: COLOUR.float,
+      tooltip: "1 while the mouse button is held down on the canvas, otherwise 0",
+    },
   ],
   generators: {
     in_uv: () => typed(UV_CODE, VEC2),
@@ -49,12 +56,13 @@ export const inputs = {
     in_time: () => typed("iTime", FLOAT),
     in_resolution: () => typed("iResolution.xy", VEC2),
     in_mouse: () => typed("((iMouse.xy * 2.0 - iResolution.xy) / iResolution.y)", VEC2),
+    in_mouse_down: () => typed("float(iMouse.w > 0.0)", FLOAT),
   },
   category: {
     kind: "category",
     name: "Inputs",
     colour: String(COLOUR.vec2),
-    contents: ["in_uv", "in_time", "in_mouse", "in_pixel", "in_resolution"].map((type) => ({
+    contents: ["in_uv", "in_time", "in_mouse", "in_mouse_down", "in_pixel", "in_resolution"].map((type) => ({
       kind: "block",
       type,
     })),

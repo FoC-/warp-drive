@@ -1,7 +1,7 @@
 import { Renderer } from "./renderer/index.js";
 import { createWorkspace } from "./blockly/workspace.js";
-import { generateGlsl } from "./blockly/generator.js";
-import { randomizeState } from "./blockly/randomize.js";
+import { generateProgram } from "./blockly/generator.js";
+import { updateWarnings } from "./blockly/warnings.js";
 import { createStatusBar } from "./ui/statusbar.js";
 import { createExamplesMenu } from "./ui/examples-menu.js";
 import { createCodePanel } from "./ui/code-panel.js";
@@ -49,9 +49,19 @@ const saveSoon = debounce(() => {
 }, AUTOSAVE_DELAY_MS);
 disposers.push(() => saveSoon.cancel());
 
-/** Generate GLSL from the blocks, show it, run it, and autosave. A failed compile keeps the last good frame. */
+let lastGlsl = null;
+
+/**
+ * THE refresh path: every source of change (editing, undo, redo, randomize, examples, tidy,
+ * share links) ends up here. Generates GLSL from the blocks, updates block warnings, the code
+ * panel, the canvas and the status line, and autosaves. A failed compile keeps the last good frame.
+ */
 function compile(workspace) {
-  const glsl = generateGlsl(workspace);
+  const { glsl, diagnostics } = generateProgram(workspace);
+  updateWarnings(workspace, diagnostics);
+  saveSoon();
+  if (glsl === lastGlsl && !pendingNote) return; // nothing new to show (e.g. blocks were only moved)
+  lastGlsl = glsl;
   codePanel.setCode(glsl);
   const result = renderer.setMainImage(glsl);
   if (result.ok) {
@@ -60,7 +70,6 @@ function compile(workspace) {
   } else {
     status.setError(result.error);
   }
-  saveSoon();
 }
 
 const editor = createWorkspace($("blockly-root"), compile);
@@ -116,8 +125,13 @@ disposers.push(
   createExamplesMenu($("examples"), examples, loadExample).dispose,
   createPlaybackButton($("playback"), renderer).dispose,
   createFullscreenButton($("fullscreen"), $("canvas-wrap")).dispose,
-  createHistoryButtons({ undo: $("undo"), redo: $("redo") }, workspace).dispose,
-  bindButton($("randomize"), () => loadState(randomizeState(editor.serialize()), { keepUndo: true })).dispose,
+  createHistoryButtons({ undo: $("undo"), redo: $("redo") }, editor, () => compile(workspace)).dispose,
+  bindButton($("randomize"), () => {
+    pendingNote = "randomized (Undo brings it back)";
+    editor.randomize();
+    compile(workspace);
+  }).dispose,
+  bindButton($("tidy"), () => workspace.cleanUp()).dispose,
   bindButton($("new"), () => {
     if (confirm("Remove all blocks?")) loadState(EMPTY_STATE);
   }).dispose,

@@ -1,5 +1,5 @@
 import { FLOAT } from "../glsl/types.js";
-import { ANY, COLOUR, anyInput, shadowNumber, toolboxBlock, typed } from "./def.js";
+import { ANY, COLOUR, anyInput, blockDef, shadowNumber, toolboxBlock, typed } from "./def.js";
 
 const dropdown = (name, options) => ({
   type: "field_dropdown",
@@ -67,33 +67,42 @@ export const math = {
       colour: COLOUR.any,
       tooltip: "min, max, power or remainder",
     },
-    {
+    blockDef({
       type: "math_clamp",
-      message0: "clamp %1 between %2 and %3",
-      args0: [anyInput("X"), anyInput("LO"), anyInput("HI")],
-      inputsInline: true,
+      title: "clamp",
+      rows: [
+        ["value", anyInput("X")],
+        ["min", anyInput("LO")],
+        ["max", anyInput("HI")],
+      ],
       output: ANY,
       colour: COLOUR.any,
       tooltip: "Keep a value inside a range",
-    },
-    {
+    }),
+    blockDef({
       type: "math_mix",
-      message0: "mix %1 to %2 by %3",
-      args0: [anyInput("A"), anyInput("B"), anyInput("T")],
-      inputsInline: true,
+      title: "mix",
+      rows: [
+        ["from", anyInput("A")],
+        ["to", anyInput("B")],
+        ["amount", anyInput("T")],
+      ],
       output: ANY,
       colour: COLOUR.any,
-      tooltip: "Blend from A (t=0) to B (t=1)",
-    },
-    {
+      tooltip: "Blend from the first value (amount 0) to the second (amount 1)",
+    }),
+    blockDef({
       type: "math_smoothstep",
-      message0: "smoothstep from %1 to %2 at %3",
-      args0: [anyInput("E0"), anyInput("E1"), anyInput("X")],
-      inputsInline: true,
+      title: "smoothstep",
+      rows: [
+        ["from", anyInput("E0")],
+        ["to", anyInput("E1")],
+        ["at", anyInput("X")],
+      ],
       output: ANY,
       colour: COLOUR.any,
       tooltip: "Smooth 0-to-1 ramp between two edges",
-    },
+    }),
     {
       type: "math_length",
       message0: "length of %1",

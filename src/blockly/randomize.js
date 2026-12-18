@@ -55,6 +55,20 @@ export function randomNumber(value, { min, max, precision }, rng) {
 }
 
 /**
+ * A random replacement for a field value, or `undefined` to leave it alone.
+ * Draw order is fixed so seeded tests are reproducible.
+ * @param {object} kind One entry of `describeFields()`
+ * @param {*} current
+ * @param {() => number} rng
+ */
+export function mutateValue(kind, current, rng) {
+  if (kind.kind === "number" && rng() < 0.75) return randomNumber(current, kind, rng);
+  if (kind.kind === "colour" && rng() < 0.8) return randomColour(rng);
+  if (kind.kind === "dropdown" && rng() < 0.3) return kind.options[Math.floor(rng() * kind.options.length)];
+  return undefined;
+}
+
+/**
  * Return a copy of a serialized workspace with numbers, colours and drop-downs
  * mutated. Only field values change, never block types or connections, and all
  * values stay inside the field's valid set, so the result always compiles.
@@ -69,16 +83,10 @@ export function randomizeState(state, rng = Math.random, fields = describeFields
 
   const visit = (block) => {
     if (!block || typeof block !== "object") return;
-    const kinds = fields[block.type] ?? {};
-    for (const [name, kind] of Object.entries(kinds)) {
+    for (const [name, kind] of Object.entries(fields[block.type] ?? {})) {
       if (!block.fields || !(name in block.fields)) continue;
-      if (kind.kind === "number" && rng() < 0.75) {
-        block.fields[name] = randomNumber(block.fields[name], kind, rng);
-      } else if (kind.kind === "colour" && rng() < 0.8) {
-        block.fields[name] = randomColour(rng);
-      } else if (kind.kind === "dropdown" && rng() < 0.3) {
-        block.fields[name] = kind.options[Math.floor(rng() * kind.options.length)];
-      }
+      const next = mutateValue(kind, block.fields[name], rng);
+      if (next !== undefined) block.fields[name] = next;
     }
     for (const input of Object.values(block.inputs ?? {})) {
       visit(input.block);
@@ -89,4 +97,42 @@ export function randomizeState(state, rng = Math.random, fields = describeFields
 
   for (const block of copy.blocks?.blocks ?? []) visit(block);
   return copy;
+}
+
+let groupCounter = 0;
+
+/**
+ * Randomize a live workspace in place: only field values change and block ids stay stable.
+ *
+ * All changes form one undo step (one event group), and they are recorded on the undo
+ * stack immediately. (Blockly normally records events on a timer, which browsers throttle
+ * in background tabs; recording ourselves keeps Randomize -> Undo reliable at any speed.)
+ *
+ * @param {import("blockly/core").Workspace} workspace
+ * @param {{ disable: () => void, enable: () => void, BlockChange: new (...args: any[]) => any }} events Blockly.Events
+ * @param {() => number} [rng]
+ * @param {Record<string, Record<string, object>>} [fields]
+ */
+export function randomizeWorkspace(workspace, events, rng = Math.random, fields = describeFields()) {
+  const group = `randomize-${Date.now()}-${groupCounter++}`;
+  for (const block of workspace.getAllBlocks(true)) {
+    for (const [name, kind] of Object.entries(fields[block.type] ?? {})) {
+      const field = block.getField(name);
+      if (!field) continue;
+      const before = field.getValue();
+      const next = mutateValue(kind, before, rng);
+      if (next === undefined) continue;
+      events.disable(); // we record the change ourselves, below
+      try {
+        field.setValue(next);
+      } finally {
+        events.enable();
+      }
+      const after = field.getValue();
+      if (after === before) continue;
+      const event = new events.BlockChange(block, "field", name, before, after);
+      event.group = group;
+      workspace.fireChangeListener(event);
+    }
+  }
 }

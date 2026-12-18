@@ -1,8 +1,9 @@
 /**
  * Shadertoy-style iMouse state. Pure logic, independent of the DOM.
  *
- * Semantics (matching shadertoy.com):
- *  - xy: current pointer position while the button is held (last position afterwards)
+ * Semantics follow shadertoy.com, except that the position also follows the pointer
+ * while no button is held (so "move the mouse" toys work without clicking):
+ *  - xy: current pointer position (last known position once the pointer has left)
  *  - z:  x of the click position; positive while the button is down, negated on release
  *  - w:  y of the click position; kept positive while held and negated on release
  *        (simplification: real Shadertoy only keeps w positive on the click frame)
@@ -11,23 +12,33 @@
 
 /** @returns {{ x: number, y: number, z: number, w: number }} */
 export function createMouseState() {
-  return { x: 0, y: 0, z: 0, w: 0 };
+  return { x: 0, y: 0, z: 0, w: 0, touched: false };
+}
+
+/**
+ * Until the pointer has been seen, park the mouse in the middle of the canvas
+ * (so mouse toys look sensible before anyone touches them).
+ */
+export function centreUntouched(state, width, height) {
+  if (state.touched) return;
+  state.x = width / 2;
+  state.y = height / 2;
 }
 
 /** Button pressed at (x, y). */
 export function mouseDown(state, x, y) {
+  state.touched = true;
   state.x = x;
   state.y = y;
   state.z = Math.abs(x) || 1e-6; // keep sign test (>0) valid even at x == 0
   state.w = Math.abs(y) || 1e-6;
 }
 
-/** Pointer moved; only tracked while the button is held. */
+/** Pointer moved (with or without the button held). */
 export function mouseMove(state, x, y) {
-  if (state.z > 0) {
-    state.x = x;
-    state.y = y;
-  }
+  state.touched = true;
+  state.x = x;
+  state.y = y;
 }
 
 /** Button released: negate click position to signal "not held". */

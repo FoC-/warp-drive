@@ -94,6 +94,7 @@ body {
 }
 
 .pane-blocks {
+  flex-basis: 58%; /* recipes are wide; give the editor the larger share */
   border-right: 1px solid var(--border);
 }
 
@@ -150,6 +151,23 @@ body {
     Consolas,
     monospace;
   color: var(--text);
+  position: relative; /* lets the panel scroll to the mainImage span */
+  /* Long expressions wrap instead of hiding changes off to the right. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-text.flash {
+  animation: code-flash 0.7s ease-out;
+}
+
+@keyframes code-flash {
+  from {
+    background: rgba(120, 160, 255, 0.25);
+  }
+  to {
+    background: transparent;
+  }
 }
 
 .status {

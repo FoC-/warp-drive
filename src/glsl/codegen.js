@@ -1,10 +1,12 @@
 import { FLOAT, coerce, defaultCode, widest } from "./types.js";
 import { HELPERS } from "./helpers.js";
+import { NameScope } from "./names.js";
 
 /**
  * @typedef {{ code: string, type: string }} Typed A GLSL expression and its type id.
  * @typedef {{ type: string, getFieldValue: (name: string) => any,
- *   getInputTargetBlock: (name: string) => any }} BlockLike
+ *   getInputTargetBlock: (name: string) => any,
+ *   getNextBlock?: () => any, id?: string }} BlockLike
  *   The small slice of Blockly's Block API that generators use. Plain objects
  *   with these members work too, which keeps generators testable without Blockly.
  * @typedef {(block: BlockLike, ctx: CodegenContext) => Typed} BlockGenerator
@@ -17,6 +19,13 @@ import { HELPERS } from "./helpers.js";
 export class CodegenContext {
   /** @type {Record<string, BlockGenerator>} */ #generators;
   /** @type {Set<string>} */ #helpers = new Set();
+  /** @type {Set<string>} ids of the blocks that were generated */ #visited = new Set();
+
+  /** Named values defined so far (see names.js). */
+  names = new NameScope();
+
+  /** Problems found while generating, by block id (first one per block wins). @type {Map<string, string>} */
+  diagnostics = new Map();
 
   /** @param {Record<string, BlockGenerator>} generators block type -> generator */
   constructor(generators) {
@@ -43,9 +52,39 @@ export class CodegenContext {
    * @returns {Typed}
    */
   evalBlock(block) {
+    if (block.id !== undefined) this.#visited.add(block.id);
     const gen = this.#generators[block.type];
     if (!gen) return { code: defaultCode(FLOAT), type: FLOAT };
     return gen(block, this);
+  }
+
+  /** Was this block part of the generated program? @param {BlockLike} block */
+  visited(block) {
+    return this.#visited.has(block.id);
+  }
+
+  /**
+   * Attach a message to a block (shown as a warning in the editor).
+   * @param {BlockLike} block
+   * @param {string} message
+   */
+  warn(block, message) {
+    if (block.id !== undefined && !this.diagnostics.has(block.id)) this.diagnostics.set(block.id, message);
+  }
+
+  /**
+   * Generate the statement stack plugged into a statement input, in order.
+   * @param {BlockLike} block
+   * @param {string} name Statement input name
+   * @returns {string[]} one code string per statement (empty ones are dropped)
+   */
+  statements(block, name) {
+    const lines = [];
+    for (let s = block.getInputTargetBlock(name); s; s = s.getNextBlock?.()) {
+      const { code } = this.evalBlock(s);
+      if (code) lines.push(code);
+    }
+    return lines;
   }
 
   /**

@@ -1,5 +1,5 @@
 {
-  "name": "Mouse glow (drag on canvas)",
+  "name": "Mouse glow (move mouse)",
   "order": 10,
   "workspace": {
     "blocks": {
@@ -92,19 +92,55 @@
                               },
                               "B": {
                                 "block": {
-                                  "type": "math_distance",
-                                  "inputs": {
-                                    "A": {
-                                      "block": {
-                                        "type": "in_uv"
-                                      }
-                                    },
-                                    "B": {
-                                      "block": {
-                                        "type": "in_mouse"
-                                      }
-                                    }
+                                  "type": "name_get",
+                                  "fields": {
+                                    "NAME": "distance"
                                   }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "mouse"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "in_mouse"
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "distance"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "math_distance",
+                          "inputs": {
+                            "A": {
+                              "block": {
+                                "type": "in_uv"
+                              }
+                            },
+                            "B": {
+                              "block": {
+                                "type": "name_get",
+                                "fields": {
+                                  "NAME": "mouse"
                                 }
                               }
                             }

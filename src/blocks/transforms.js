@@ -1,20 +1,14 @@
 import { FLOAT, VEC2 } from "../glsl/types.js";
 import { UV_CODE } from "./inputs.js";
-import { COLOUR, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
+import { COLOUR, blockDef, shadowNumber, toolboxBlock, typed, valueInput } from "./def.js";
 
 /** Resolve the position input; unconnected means "the pixel's uv". */
 const position = (block, ctx) => ctx.input(block, "P", { type: VEC2, fallback: UV_CODE }).code;
 const num = (block, ctx, name, fallback) => ctx.input(block, name, { type: FLOAT, fallback }).code;
 
-const def = (type, message0, extraArgs, tooltip) => ({
-  type,
-  message0,
-  args0: [valueInput("P", VEC2), ...extraArgs],
-  inputsInline: true,
-  output: VEC2,
-  colour: COLOUR.vec2,
-  tooltip,
-});
+const P = valueInput("P", VEC2);
+const OF = ["position", P, ""];
+const def = (type, title, rows, tooltip) => blockDef({ type, title, rows, output: VEC2, colour: COLOUR.vec2, tooltip });
 
 /**
  * Coordinate transforms: vec2 in, vec2 out. Chain them before shapes to move,
@@ -23,13 +17,13 @@ const def = (type, message0, extraArgs, tooltip) => ({
  */
 export const transforms = {
   definitions: [
-    def("tf_translate", "move %1 by x %2 y %3", [valueInput("X"), valueInput("Y")], "Shift the picture"),
-    def("tf_rotate", "rotate %1 by angle %2", [valueInput("A")], "Spin the picture (angle in radians)"),
-    def("tf_scale", "scale %1 by %2", [valueInput("S")], "Make the picture bigger (above 1) or smaller"),
-    def("tf_repeat", "repeat %1 every %2", [valueInput("S")], "Tile the picture in a grid"),
-    def("tf_mirror", "mirror %1", [], "Fold the picture so the left half copies the right half and top copies bottom"),
-    def("tf_polar", "polar of %1", [], "Convert to (angle, distance from center)"),
-    def("tf_kaleidoscope", "kaleidoscope %1 slices %2", [valueInput("N")], "Fold the picture into mirrored slices"),
+    def("tf_translate", "move", [OF, ["x", valueInput("X"), "by x"], ["y", valueInput("Y")]], "Shift the picture"),
+    def("tf_rotate", "rotate", [OF, ["angle", valueInput("A"), "by angle"]], "Spin the picture (angle in radians)"),
+    def("tf_scale", "scale", [OF, ["factor", valueInput("S"), "by"]], "Make the picture bigger (above 1) or smaller"),
+    def("tf_repeat", "repeat", [OF, ["every", valueInput("S")]], "Tile the picture in a grid"),
+    def("tf_mirror", "mirror", [OF], "Fold the picture so the left half copies the right half and top copies bottom"),
+    def("tf_polar", "polar of", [OF], "Convert to (angle, distance from center)"),
+    def("tf_kaleidoscope", "kaleidoscope", [OF, ["slices", valueInput("N")]], "Fold the picture into mirrored slices"),
   ],
   generators: {
     tf_translate: (block, ctx) =>
