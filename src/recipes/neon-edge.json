@@ -1,0 +1,65 @@
+{
+  "title": "Neon edge",
+  "summary": "glow = neon edge",
+  "explain": "Glow is brightest right on a shape's edge and fades away from it, which looks just like a neon sign.",
+  "order": 17,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_glow",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_round_box",
+                "inputs": {
+                  "W": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.6
+                      }
+                    }
+                  },
+                  "H": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.3
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.15
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#22e4ff"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.03
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

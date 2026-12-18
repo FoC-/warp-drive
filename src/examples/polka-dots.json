@@ -1,0 +1,256 @@
+{
+  "name": "Polka dots",
+  "order": 18,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_mix",
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_picker",
+                      "fields": {
+                        "COLOUR": "#2b0a4a"
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "color_hsv",
+                      "inputs": {
+                        "H": {
+                          "block": {
+                            "type": "name_get",
+                            "fields": {
+                              "NAME": "cell"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.6
+                            }
+                          }
+                        },
+                        "V": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 1
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "T": {
+                    "block": {
+                      "type": "name_get",
+                      "fields": {
+                        "NAME": "dots"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "slide"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "tf_translate",
+                      "inputs": {
+                        "X": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "in_time"
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.15
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "in_time"
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.05
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "dots"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "pat_dots",
+                          "inputs": {
+                            "P": {
+                              "block": {
+                                "type": "name_get",
+                                "fields": {
+                                  "NAME": "slide"
+                                }
+                              }
+                            },
+                            "S": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 0.3
+                                }
+                              }
+                            },
+                            "R": {
+                              "block": {
+                                "type": "math_op",
+                                "fields": {
+                                  "OP": "ADD"
+                                },
+                                "inputs": {
+                                  "A": {
+                                    "block": {
+                                      "type": "val_number",
+                                      "fields": {
+                                        "VALUE": 0.3
+                                      }
+                                    }
+                                  },
+                                  "B": {
+                                    "block": {
+                                      "type": "motion_wave",
+                                      "inputs": {
+                                        "X": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 0
+                                            }
+                                          }
+                                        },
+                                        "A": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 0.1
+                                            }
+                                          }
+                                        },
+                                        "F": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 1
+                                            }
+                                          }
+                                        },
+                                        "S": {
+                                          "block": {
+                                            "type": "val_number",
+                                            "fields": {
+                                              "VALUE": 2
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "name_set",
+                        "fields": {
+                          "NAME": "cell"
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "pat_random_tile",
+                              "inputs": {
+                                "P": {
+                                  "block": {
+                                    "type": "name_get",
+                                    "fields": {
+                                      "NAME": "slide"
+                                    }
+                                  }
+                                },
+                                "S": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 3.3333
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

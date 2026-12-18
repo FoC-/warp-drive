@@ -1,0 +1,290 @@
+{
+  "name": "Ripple pond",
+  "order": 24,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "fx_vignette",
+                "inputs": {
+                  "C": {
+                    "block": {
+                      "type": "math_mix",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#0a3d73"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#3fb6e8"
+                            }
+                          }
+                        },
+                        "T": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "ADD"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "MUL"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "name_get",
+                                        "fields": {
+                                          "NAME": "tiles"
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.35
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "MUL"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "name_get",
+                                        "fields": {
+                                          "NAME": "caustic"
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.5
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "S": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.5
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "bent"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "warp_ripple",
+                      "inputs": {
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.035
+                            }
+                          }
+                        },
+                        "F": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 22
+                            }
+                          }
+                        },
+                        "T": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 4
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "tiles"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "pat_checker",
+                          "inputs": {
+                            "P": {
+                              "block": {
+                                "type": "name_get",
+                                "fields": {
+                                  "NAME": "bent"
+                                }
+                              }
+                            },
+                            "S": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 0.3
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "name_set",
+                        "fields": {
+                          "NAME": "cells"
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "pat_cells",
+                              "inputs": {
+                                "P": {
+                                  "block": {
+                                    "type": "name_get",
+                                    "fields": {
+                                      "NAME": "bent"
+                                    }
+                                  }
+                                },
+                                "S": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 3
+                                    }
+                                  }
+                                },
+                                "T": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 0.8
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "next": {
+                          "block": {
+                            "type": "name_set",
+                            "fields": {
+                              "NAME": "caustic"
+                            },
+                            "inputs": {
+                              "VALUE": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "SUB"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "math_smoothstep",
+                                        "inputs": {
+                                          "E0": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0
+                                              }
+                                            }
+                                          },
+                                          "E1": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.45
+                                              }
+                                            }
+                                          },
+                                          "X": {
+                                            "block": {
+                                              "type": "name_get",
+                                              "fields": {
+                                                "NAME": "cells"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

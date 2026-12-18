@@ -1,5 +1,15 @@
 import { FLOAT } from "../glsl/types.js";
-import { ANY, anyInput, blockDef, categoryStyleOf, shadowNumber, STYLE, toolboxBlock, typed } from "./def.js";
+import {
+  ANY,
+  anyInput,
+  blockDef,
+  categoryStyleOf,
+  shadowNumber,
+  STYLE,
+  toolboxBlock,
+  typed,
+  valueInput,
+} from "./def.js";
 
 const dropdown = (name, options) => ({
   type: "field_dropdown",
@@ -103,6 +113,30 @@ export const math = {
       style: STYLE.math,
       tooltip: "Smooth 0-to-1 ramp between two edges",
     }),
+    blockDef({
+      type: "math_step",
+      title: "step",
+      rows: [
+        ["edge", anyInput("E")],
+        ["value", anyInput("X")],
+      ],
+      output: ANY,
+      style: STYLE.math,
+      tooltip: "0 until the value reaches the edge, then 1",
+    }),
+    blockDef({
+      type: "math_select",
+      title: "if",
+      rows: [
+        ["a", valueInput("A")],
+        ["is bigger than", valueInput("B")],
+        ["then", anyInput("X")],
+        ["else", anyInput("Y")],
+      ],
+      output: ANY,
+      style: STYLE.math,
+      tooltip: "Pick the first value when a > b, otherwise the second",
+    }),
     {
       type: "math_length",
       message0: "length of %1",
@@ -178,6 +212,16 @@ export const math = {
       const { codes, type } = ctx.unified(block, ["E0", "E1", "X"]);
       return typed(`smoothstep(${codes[0]}, ${codes[1]}, ${codes[2]})`, type);
     },
+    math_step: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["E", "X"]);
+      return typed(`step(${codes[0]}, ${codes[1]})`, type);
+    },
+    math_select: (block, ctx) => {
+      const { codes, type } = ctx.unified(block, ["X", "Y"]);
+      const a = ctx.input(block, "A", { type: FLOAT }).code;
+      const b = ctx.input(block, "B", { type: FLOAT }).code;
+      return typed(`((${a} > ${b}) ? ${codes[0]} : ${codes[1]})`, type);
+    },
     math_length: (block, ctx) => typed(`length(${ctx.input(block, "A").code})`, FLOAT),
     math_distance: (block, ctx) => {
       const { codes } = ctx.unified(block, ["A", "B"]);
@@ -208,6 +252,8 @@ export const math = {
         E1: shadowNumber(1),
         X: shadowNumber(0.5),
       }),
+      toolboxBlock("math_step", { E: shadowNumber(0.5), X: shadowNumber(0.3) }),
+      toolboxBlock("math_select", { A: shadowNumber(1), B: shadowNumber(0), X: shadowNumber(1), Y: shadowNumber(0) }),
       toolboxBlock("math_length"),
       toolboxBlock("math_distance"),
       toolboxBlock("math_dot"),

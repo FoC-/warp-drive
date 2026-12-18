@@ -33,6 +33,14 @@ export function fitView(workspace) {
   }
 }
 
+/** Phone-width screens (same breakpoint as the phone layout in styles.css). */
+export const COMPACT_QUERY = "(max-width: 700px)";
+
+/** True on narrow screens: the toolbox then becomes a strip along the bottom instead of a 106px column. */
+export function isCompactLayout() {
+  return typeof window.matchMedia === "function" && window.matchMedia(COMPACT_QUERY).matches;
+}
+
 /**
  * Inject a Blockly workspace and call `onChange` (debounced) whenever the
  * program changes. UI-only events (selection, scrolling, toolbox) are ignored.
@@ -51,8 +59,12 @@ export function fitView(workspace) {
  */
 export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) {
   registerBlocks(Blockly);
+  // Chosen when the editor starts; changing the window across 700px needs a reload.
+  const compact = isCompactLayout();
   const workspace = Blockly.inject(container, {
     toolbox: buildToolbox(),
+    horizontalLayout: compact,
+    toolboxPosition: compact ? "end" : "start",
     theme: cockpitTheme,
     renderer: "zelos",
     trashcan: true,

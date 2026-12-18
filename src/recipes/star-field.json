@@ -1,0 +1,80 @@
+{
+  "title": "Star field",
+  "summary": "star + repeat = star field",
+  "explain": "Repeat copies the picture into a grid, so a single star becomes a whole field of them.",
+  "order": 14,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_star",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_repeat",
+                      "inputs": {
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.5
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.15
+                      }
+                    }
+                  },
+                  "N": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 5
+                      }
+                    }
+                  },
+                  "I": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.4
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ffd23f"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.01
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

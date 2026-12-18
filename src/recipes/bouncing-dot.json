@@ -1,0 +1,122 @@
+{
+  "title": "Bouncing dot",
+  "summary": "ease + circle = bouncing dot",
+  "explain": "Ease smooths a 0-to-1 number so it starts and stops gently. Use it as the height of a circle and the dot glides up and down.",
+  "order": 19,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_fill",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_circle",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_translate",
+                      "inputs": {
+                        "X": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "SUB"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "MUL"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "motion_ease",
+                                        "inputs": {
+                                          "X": {
+                                            "block": {
+                                              "type": "motion_pulse",
+                                              "inputs": {
+                                                "S": {
+                                                  "block": {
+                                                    "type": "val_number",
+                                                    "fields": {
+                                                      "VALUE": 0.4
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.8
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.4
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "R": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.12
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ff8a3d"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.02
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

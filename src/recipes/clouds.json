@@ -1,0 +1,118 @@
+{
+  "title": "Clouds",
+  "summary": "noise + palette = clouds",
+  "explain": "Cloudy noise adds layers of bumps. A smoothstep turns the bumps into soft cloud edges, and mix paints them white on blue. Moving the position with time makes the clouds drift.",
+  "order": 13,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "math_mix",
+          "inputs": {
+            "A": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#3b82f6"
+                }
+              }
+            },
+            "B": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ffffff"
+                }
+              }
+            },
+            "T": {
+              "block": {
+                "type": "math_smoothstep",
+                "inputs": {
+                  "E0": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.4
+                      }
+                    }
+                  },
+                  "E1": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.7
+                      }
+                    }
+                  },
+                  "X": {
+                    "block": {
+                      "type": "pat_fbm",
+                      "inputs": {
+                        "P": {
+                          "block": {
+                            "type": "tf_translate",
+                            "inputs": {
+                              "X": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "MUL"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_time"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "Y": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 2
+                            }
+                          }
+                        },
+                        "N": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 5
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

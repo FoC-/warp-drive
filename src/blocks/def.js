@@ -24,10 +24,13 @@ export const STYLE = Object.freeze({
   values: "wd_values",
   names: "wd_names",
   transforms: "wd_transforms",
+  warps: "wd_warps",
   shapes: "wd_shapes",
+  patterns: "wd_patterns",
   math: "wd_math",
   motion: "wd_motion",
   color: "wd_color",
+  effects: "wd_effects",
   output: "wd_output",
   advanced: "wd_advanced",
 });
@@ -61,6 +64,9 @@ export const typed = (code, type) => ({ code, type });
 export const shadowNumber = (value) => ({
   shadow: { type: "val_number", fields: { VALUE: value } },
 });
+
+/** Toolbox shadow colour (a swatch the user can click), for effects that need a colour to play with. */
+export const shadowColour = (hex) => ({ shadow: { type: "color_picker", fields: { COLOUR: hex } } });
 
 /** Toolbox block entry. @param {string} type @param {object} [inputs] */
 export const toolboxBlock = (type, inputs) => (inputs ? { kind: "block", type, inputs } : { kind: "block", type });

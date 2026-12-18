@@ -27,6 +27,61 @@ export const motion = {
       style: STYLE.motion,
       tooltip: "Smoothly goes 0 → 1 → 0 over and over",
     }),
+    blockDef({
+      type: "motion_ease",
+      title: "ease",
+      rows: [["value", valueInput("X")]],
+      output: FLOAT,
+      style: STYLE.motion,
+      tooltip: "Smooth in-and-out curve: keeps the value between 0 and 1, slow at both ends",
+    }),
+    blockDef({
+      type: "motion_bounce",
+      title: "bounce",
+      rows: [["speed", valueInput("S")]],
+      output: FLOAT,
+      style: STYLE.motion,
+      tooltip: "Like a bouncing ball: 0 → 1 → 0 in a parabola, speed bounces per second",
+    }),
+    blockDef({
+      type: "motion_spin",
+      title: "spin",
+      rows: [["turns per second", valueInput("S")]],
+      output: FLOAT,
+      style: STYLE.motion,
+      tooltip: "An angle in radians that grows with time: time × speed × 2π",
+    }),
+    blockDef({
+      type: "motion_orbit",
+      title: "orbit",
+      rows: [
+        ["around", valueInput("C", VEC2)],
+        ["radius", valueInput("R")],
+        ["speed", valueInput("S")],
+      ],
+      output: VEC2,
+      style: STYLE.motion,
+      tooltip: "A point that circles around a center: center + radius × (cos, sin) of time × speed",
+    }),
+    blockDef({
+      type: "motion_shake",
+      title: "shake",
+      rows: [
+        ["amount", valueInput("A")],
+        ["jumps per second", valueInput("R")],
+      ],
+      output: VEC2,
+      style: STYLE.motion,
+      tooltip: "A random jitter (x, y) between -amount and +amount that changes a few times a second",
+    }),
+    blockDef({
+      type: "motion_tick",
+      title: "tick",
+      rows: [["steps per second", valueInput("S")]],
+      output: FLOAT,
+      style: STYLE.motion,
+      tooltip: "Time in whole steps: floor(time × steps per second), counts 0, 1, 2, 3 …",
+    }),
     {
       type: "motion_random",
       message0: "random from %1",
@@ -43,6 +98,25 @@ export const motion = {
         FLOAT
       ),
     motion_pulse: (block, ctx) => typed(`(0.5 + 0.5 * sin(iTime * ${num(block, ctx, "S", "1.0")} * 6.28318))`, FLOAT),
+    motion_ease: (block, ctx) => {
+      ctx.useHelper("wdEase");
+      return typed(`wdEase(${num(block, ctx, "X", "0.5")})`, FLOAT);
+    },
+    motion_bounce: (block, ctx) => {
+      const f = `fract(iTime * ${num(block, ctx, "S", "1.0")})`;
+      return typed(`(4.0 * ${f} * (1.0 - ${f}))`, FLOAT);
+    },
+    motion_spin: (block, ctx) => typed(`(iTime * ${num(block, ctx, "S", "0.25")} * 6.28318)`, FLOAT),
+    motion_orbit: (block, ctx) => {
+      const center = ctx.input(block, "C", { type: VEC2, fallback: "vec2(0.0)" }).code;
+      const a = `(iTime * ${num(block, ctx, "S", "1.0")})`;
+      return typed(`(${center} + ${num(block, ctx, "R", "0.5")} * vec2(cos(${a}), sin(${a})))`, VEC2);
+    },
+    motion_shake: (block, ctx) => {
+      ctx.useHelper("wdShake");
+      return typed(`wdShake(${num(block, ctx, "A", "0.03")}, ${num(block, ctx, "R", "20.0")})`, VEC2);
+    },
+    motion_tick: (block, ctx) => typed(`floor(iTime * ${num(block, ctx, "S", "2.0")})`, FLOAT),
     motion_random: (block, ctx) => {
       ctx.useHelper("wdHash");
       const v = ctx.input(block, "X");
@@ -63,6 +137,12 @@ export const motion = {
         S: shadowNumber(1),
       }),
       toolboxBlock("motion_pulse", { S: shadowNumber(0.5) }),
+      toolboxBlock("motion_ease", { X: shadowNumber(0.5) }),
+      toolboxBlock("motion_bounce", { S: shadowNumber(0.7) }),
+      toolboxBlock("motion_spin", { S: shadowNumber(0.25) }),
+      toolboxBlock("motion_orbit", { R: shadowNumber(0.4), S: shadowNumber(1) }),
+      toolboxBlock("motion_shake", { A: shadowNumber(0.03), R: shadowNumber(20) }),
+      toolboxBlock("motion_tick", { S: shadowNumber(2) }),
       toolboxBlock("motion_random", { X: shadowNumber(1) }),
     ],
   },

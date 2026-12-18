@@ -15,8 +15,8 @@ const load = (blocks) => {
 };
 
 describe("recipes", () => {
-  it("has at least 10 recipes with titles and explanations", () => {
-    expect(recipes.length).toBeGreaterThanOrEqual(10);
+  it("has at least 19 recipes with titles and explanations", () => {
+    expect(recipes.length).toBeGreaterThanOrEqual(19);
     expect(new Set(recipes.map((r) => r.id)).size).toBe(recipes.length);
     for (const r of recipes) {
       expect(r.title && r.summary && r.explain, r.id).toBeTruthy();

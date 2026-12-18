@@ -146,7 +146,7 @@ src/main.js                wiring: renderer, editor, toolbar, startup/restore
 src/styles.css             all styles (dark theme, responsive layout)
 src/blocks/                block modules + registry (index.js); one file per toolbox category
   def.js                   shared helpers (blockDef layout helper), colors per type, module typedef
-  inputs.js values.js names.js math.js transforms.js shapes.js motion.js color.js output.js advanced.js
+  inputs.js values.js names.js transforms.js warps.js shapes.js patterns.js math.js motion.js color.js effects.js output.js advanced.js
 src/fields/                custom Blockly fields (slider number, colour picker, code text)
 src/blockly/               Blockly glue: workspace.js, generator.js, randomize.js, warnings.js
 src/glsl/                  types.js (type system), names.js (named values), codegen.js, helpers.js (GLSL helper functions),
@@ -158,6 +158,10 @@ src/persistence/           autosave (storage.js, autosave.js), safe boot (boot-g
 src/ui/                    small DOM modules: status bar, notice, code panel, playback, quality, share dialog, shortcuts, ...
 src/util/                  debounce
 ```
+
+Toolbox categories (in order): Sensors, Numbers, Memory, Bend space, Warps, Shapes, Patterns, Math, Motion, Paint, Effects, Launch, Lab. Keep each under about 16 blocks; split a category when it grows. Shapes are distances, **Effects** holds the blocks that paint them (fill, outline, glow) and the colour-to-colour effects, **Patterns** turn a position into a 0..1 number.
+
+On screens up to 700px wide the toolbox becomes one scrolling row along the bottom (decided when the editor starts; resizing across 700px needs a reload).
 
 Tests sit next to the code (`*.test.js`). Generators are tested on real headless Blockly workspaces.
 

@@ -12,10 +12,13 @@ export const PALETTE = Object.freeze({
   [STYLE.values]: "#818cf8",
   [STYLE.names]: "#34d399",
   [STYLE.transforms]: "#a78bfa",
+  [STYLE.warps]: "#2dd4bf",
   [STYLE.shapes]: "#f472b6",
+  [STYLE.patterns]: "#65a30d",
   [STYLE.math]: "#fb923c",
   [STYLE.motion]: "#facc15",
   [STYLE.color]: "#f87171",
+  [STYLE.effects]: "#d946ef",
   [STYLE.output]: "#ef4444",
   [STYLE.advanced]: "#94a3b8",
 });

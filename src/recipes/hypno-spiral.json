@@ -1,0 +1,128 @@
+{
+  "title": "Hypno spiral",
+  "summary": "swirl + stripes = hypno spiral",
+  "explain": "Swirl twists the position round the middle. Stripes drawn on the twisted position curl into a spiral. Plug time into the swirl amount to make it wiggle.",
+  "order": 16,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "math_mix",
+          "inputs": {
+            "A": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#10002b"
+                }
+              }
+            },
+            "B": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ffffff"
+                }
+              }
+            },
+            "T": {
+              "block": {
+                "type": "pat_stripes",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "warp_swirl",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "ADD"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 6
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "motion_wave",
+                                  "inputs": {
+                                    "X": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0
+                                        }
+                                      }
+                                    },
+                                    "A": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 2
+                                        }
+                                      }
+                                    },
+                                    "F": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1
+                                        }
+                                      }
+                                    },
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "A": {
+                    "block": {
+                      "type": "motion_spin",
+                      "inputs": {
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.15
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "W": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.12
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

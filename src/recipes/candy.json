@@ -1,0 +1,79 @@
+{
+  "title": "Candy stripes",
+  "summary": "stripes + rotate = candy",
+  "explain": "Stripes give 1 on a stripe and 0 between. Mix two colors with them, and spin the position so the stripes turn like a barber pole.",
+  "order": 12,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "math_mix",
+          "inputs": {
+            "A": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ff3d6e"
+                }
+              }
+            },
+            "B": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#ffffff"
+                }
+              }
+            },
+            "T": {
+              "block": {
+                "type": "pat_stripes",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "tf_rotate",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "motion_spin",
+                            "inputs": {
+                              "S": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.1
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "A": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.8
+                      }
+                    }
+                  },
+                  "W": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.08
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -8,6 +8,9 @@ import { names } from "./names.js";
 import { math } from "./math.js";
 import { color } from "./color.js";
 import { shapes } from "./shapes.js";
+import { patterns } from "./patterns.js";
+import { warps } from "./warps.js";
+import { effects } from "./effects.js";
 import { transforms } from "./transforms.js";
 import { motion } from "./motion.js";
 import { output } from "./output.js";
@@ -16,7 +19,21 @@ import { categories } from "../help/content.js";
 import { categoryLabel, tooltipFor } from "../help/lookup.js";
 
 /** Order here is the toolbox order. @type {import("./def.js").BlockModule[]} */
-export const modules = [inputs, values, names, transforms, shapes, math, motion, color, output, advanced];
+export const modules = [
+  inputs,
+  values,
+  names,
+  transforms,
+  warps,
+  shapes,
+  patterns,
+  math,
+  motion,
+  color,
+  effects,
+  output,
+  advanced,
+];
 
 /** Type id of the usual block that ends a program. */
 export const FINAL_BLOCK_TYPE = "out_final";

@@ -1,0 +1,64 @@
+{
+  "title": "Funky floor",
+  "summary": "checker + twist = funky floor",
+  "explain": "Checker makes squares. Twist turns the picture more the further it is from the middle, so the squares curl into a spiral.",
+  "order": 18,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "math_mix",
+          "inputs": {
+            "A": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#5b21b6"
+                }
+              }
+            },
+            "B": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#fde047"
+                }
+              }
+            },
+            "T": {
+              "block": {
+                "type": "pat_checker",
+                "inputs": {
+                  "P": {
+                    "block": {
+                      "type": "warp_twist",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 2
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "S": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.25
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

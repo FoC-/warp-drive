@@ -24,14 +24,29 @@ export const categories = {
     emoji: "🌀",
     blurb: "Move, spin, stretch, tile or fold the picture before you draw on it.",
   },
+  Warps: {
+    title: "Warps",
+    emoji: "🌊",
+    blurb: "Squish, swirl and ripple the picture. Plug one into a shape's or pattern's position.",
+  },
   Shapes: {
     title: "Shapes",
     emoji: "⭐",
-    blurb: "Draw circles, boxes and lines, then fill, outline or make them glow.",
+    blurb: "Circles, stars, hearts and more, and ways to join them. Paint them with Effects.",
+  },
+  Patterns: {
+    title: "Patterns",
+    emoji: "🔳",
+    blurb: "Stripes, dots, checkers and clouds. Each gives a number from 0 to 1 for every pixel.",
   },
   Math: { title: "Math", emoji: "➕", blurb: "Add, multiply, blend and squash numbers together." },
   Motion: { title: "Motion", emoji: "⏱", blurb: "Make numbers wiggle, pulse and jump around as time passes." },
   Color: { title: "Paint", emoji: "🎨", blurb: "Pick colors, cycle through rainbows and make gradients." },
+  Effects: {
+    title: "Effects",
+    emoji: "✨",
+    blurb: "Fill shapes with color, add glow, and polish a color: vignette, posterize, scanlines.",
+  },
   Output: { title: "Launch", emoji: "🚀", blurb: "The finish line: whatever you plug in here is what you see." },
   Advanced: {
     title: "Lab",
@@ -238,6 +253,175 @@ export const blocks = {
     goesWith: ["shape_circle", "math_op", "color_picker"],
   },
 
+  shape_round_box: {
+    name: "Rounded box",
+    what: "A rectangle with soft round corners. Roundness says how round.",
+    example: "Half width 0.5, half height 0.3 and roundness 0.15 makes a pill-shaped button.",
+    goesWith: ["shape_fill", "shape_outline", "tf_rotate"],
+  },
+  shape_triangle: {
+    name: "Triangle",
+    what: "A triangle with its point at the top.",
+    example: "Turn it with Rotate and time and it spins like a pizza slice.",
+    goesWith: ["shape_fill", "tf_rotate", "in_time"],
+  },
+  shape_polygon: {
+    name: "Polygon",
+    what: "A shape with straight sides. You pick how many: 3 is a triangle, 6 a honeycomb.",
+    example: "Set sides to 8 for a stop sign.",
+    goesWith: ["shape_fill", "shape_outline", "motion_spin"],
+  },
+  shape_star: {
+    name: "Star",
+    what: "A star! Choose how many points it has and how deep the dents between them are.",
+    example: "5 points and inner size 0.45 is a classic star. Try inner size 0.2 for a spiky one.",
+    goesWith: ["shape_fill", "shape_glow", "tf_repeat"],
+  },
+  shape_heart: {
+    name: "Heart",
+    what: "A heart shape. It is not painted yet: plug it into fill.",
+    example: "Fill a heart with pink, then scale it with a pulse to make it beat.",
+    goesWith: ["shape_fill", "motion_pulse", "tf_scale"],
+  },
+  shape_moon: {
+    name: "Moon",
+    what: "A crescent moon: a circle with a bite taken out of one side.",
+    example: "Make the bite bigger and the moon gets thinner.",
+    goesWith: ["shape_fill", "tf_rotate", "shape_glow"],
+  },
+  shape_cross: {
+    name: "Cross",
+    what: "A plus sign. Choose how long the arms are and how thick.",
+    example: "Rotate it by a quarter turn and it becomes an X.",
+    goesWith: ["shape_fill", "tf_rotate", "shape_outline"],
+  },
+
+  // --- Patterns ---
+  pat_stripes: {
+    name: "Stripes",
+    what: "Gives 1 on a stripe and 0 between stripes. Turn the angle to tilt them.",
+    example: "Stripes with angle 0.8 as the amount of a mix between two colors: candy cane!",
+    goesWith: ["math_mix", "color_picker", "warp_swirl"],
+  },
+  pat_checker: {
+    name: "Checker",
+    what: "A chess board: 0 and 1 in squares.",
+    example: "Use it as the amount of a mix between two colors for a checkered floor.",
+    goesWith: ["math_mix", "warp_twist", "tf_rotate"],
+  },
+  pat_dots: {
+    name: "Polka dots",
+    what: "A grid of round dots: 1 inside a dot, 0 outside.",
+    example: "Make the dot size smaller for tiny dots, bigger for fat ones.",
+    goesWith: ["math_mix", "color_picker", "tf_rotate"],
+  },
+  pat_grid: {
+    name: "Grid lines",
+    what: "Thin lines in a grid: 1 on a line, 0 between them.",
+    example: "Multiply by a color and add a glow for a neon city street.",
+    goesWith: ["math_op", "color_picker", "warp_bulge"],
+  },
+  pat_waves: {
+    name: "Waves",
+    what: "Wobbly lines that slowly slide, like water. 0 to 1.",
+    example: "Use it as the amount of a palette for flowing colors.",
+    goesWith: ["color_palette", "math_mix", "pat_noise"],
+  },
+  pat_noise: {
+    name: "Noise",
+    what: "A smooth random landscape of bumps. Nearby spots get nearby numbers.",
+    example: "Use it as the amount of a palette. Move the position with time to make it drift.",
+    goesWith: ["color_palette", "tf_translate", "in_time"],
+  },
+  pat_fbm: {
+    name: "Cloudy noise",
+    what: "Noise with extra layers of smaller bumps on top: looks like clouds or smoke.",
+    example: "Layers 4 looks fluffy. Layers 1 is just plain noise.",
+    goesWith: ["color_palette", "math_smoothstep", "tf_translate"],
+  },
+  pat_cells: {
+    name: "Cells",
+    what: "Wandering dots; every pixel gets its distance to the nearest dot. Looks like bubbles or cells.",
+    example: "Use smoothstep on it to turn the cells into glowing blobs.",
+    goesWith: ["math_smoothstep", "color_palette", "shape_glow"],
+  },
+  pat_random_tile: {
+    name: "Random per tile",
+    what: "Cuts the screen into tiles and gives each tile its own random number between 0 and 1.",
+    example: "Plug it into a color-from-hue block: every tile gets its own color.",
+    goesWith: ["color_hsv", "motion_tick", "math_mix"],
+  },
+
+  // --- Warps ---
+  warp_twist: {
+    name: "Twist",
+    what: "Turns the picture more and more the further it is from the middle.",
+    example: "Twist a checker pattern for a funky floor.",
+    goesWith: ["pat_checker", "pat_stripes", "motion_wave"],
+  },
+  warp_swirl: {
+    name: "Swirl",
+    what: "Whirls the picture round, strongest in the middle, like water going down a drain.",
+    example: "Swirl some stripes and watch them spiral.",
+    goesWith: ["pat_stripes", "motion_wave", "tf_rotate"],
+  },
+  warp_ripple: {
+    name: "Ripple",
+    what: "Waves roll out from the middle and push the picture around, like a drop in a pond.",
+    example: "Ripple a grid of lines and it looks like water.",
+    goesWith: ["pat_grid", "tf_repeat", "shape_ring"],
+  },
+  warp_bulge: {
+    name: "Bulge",
+    what: "Puffs the middle of the picture out like a fisheye lens. Negative numbers pinch it in.",
+    example: "Bulge a grid and it looks like a ball.",
+    goesWith: ["pat_grid", "pat_checker", "motion_wave"],
+  },
+  warp_pixelate: {
+    name: "Pixelate",
+    what: "Snaps the picture into big square pixels, like an old video game.",
+    example: "Pixelate the screen position, then draw a circle on it: a blocky circle!",
+    goesWith: ["shape_circle", "pat_noise", "in_uv"],
+  },
+
+  // --- Effects ---
+  fx_vignette: {
+    name: "Vignette",
+    what: "Darkens the corners of the picture, like an old photo.",
+    example: "Put any color or picture in and press Randomize to try strengths.",
+    goesWith: ["pat_noise", "color_gradient", "fx_scanlines"],
+  },
+  fx_posterize: {
+    name: "Posterize",
+    what: "Squashes colors into just a few steps, like a poster or comic.",
+    example: "Put a gradient in and set levels to 4: you get 4 bands of color.",
+    goesWith: ["color_gradient", "color_palette", "fx_contrast"],
+  },
+  fx_invert: {
+    name: "Invert",
+    what: "Flips every color to its opposite: black becomes white, red becomes cyan.",
+    example: "Wrap your whole picture in Invert for a photo-negative.",
+    goesWith: ["color_picker", "color_gradient", "fx_hue_shift"],
+  },
+  fx_contrast: {
+    name: "Contrast",
+    what: "Makes the light parts lighter and the dark parts darker (above 1), or washes everything toward grey (below 1).",
+    example: "Contrast 2 on a gradient makes hard, punchy colors.",
+    goesWith: ["color_gradient", "fx_posterize", "pat_noise"],
+  },
+  fx_hue_shift: {
+    name: "Hue shift",
+    what: "Turns every color around the rainbow. Amount 1 goes all the way round.",
+    example: "Plug time into the amount and all the colors cycle.",
+    goesWith: ["in_time", "color_picker", "fx_invert"],
+  },
+  fx_scanlines: {
+    name: "Scanlines",
+    what: "Dark horizontal lines across the picture, like an old TV.",
+    example: "Use about 100 lines and a strength of 0.4. Add pixelate for a full retro look.",
+    goesWith: ["warp_pixelate", "fx_vignette", "color_gradient"],
+  },
+
   // --- Math ---
   math_op: {
     name: "Calculate",
@@ -300,6 +484,19 @@ export const blocks = {
     goesWith: ["in_mouse", "math_dot", "in_uv"],
   },
 
+  math_step: {
+    name: "Step",
+    what: "A switch: gives 0 until the value reaches the edge, then 1.",
+    example: "Step with edge 0.5 on a noise number turns it into black and white blobs.",
+    goesWith: ["pat_noise", "in_time", "math_mix"],
+  },
+  math_select: {
+    name: "If … then … else",
+    what: "Picks one of two things. If a is bigger than b you get 'then', otherwise 'else'.",
+    example: "If time is bigger than 3, show a red color, else show blue.",
+    goesWith: ["in_time", "color_picker", "in_mouse_down"],
+  },
+
   // --- Motion ---
   motion_wave: {
     name: "Wave",
@@ -318,6 +515,43 @@ export const blocks = {
     what: "A random-looking number between 0 and 1. The same input always gives the same answer.",
     example: "Use it on tile numbers to give every tile its own random color.",
     goesWith: ["tf_repeat", "color_hsv", "math_fn1"],
+  },
+
+  motion_ease: {
+    name: "Ease",
+    what: "Takes a number from 0 to 1 and makes it start slowly, go faster, then stop slowly.",
+    example: "Ease of the fract of time makes a dot glide smoothly from one side to the other.",
+    goesWith: ["in_time", "math_fn1", "tf_translate"],
+  },
+  motion_bounce: {
+    name: "Bounce",
+    what: "Goes up and down like a bouncing ball: 0, up to 1, back to 0, again and again.",
+    example: "Plug it into the y of a move block and a circle bounces.",
+    goesWith: ["tf_translate", "shape_circle", "val_vec2"],
+  },
+  motion_spin: {
+    name: "Spin",
+    what: "An angle that keeps growing, so things turn round and round. The number says how many full turns per second.",
+    example: "Plug it into the angle of a rotate block.",
+    goesWith: ["tf_rotate", "shape_star", "tf_kaleidoscope"],
+  },
+  motion_orbit: {
+    name: "Orbit",
+    what: "A point that travels round in a circle, like a moon around a planet.",
+    example: "Plug it into a circle's position: a dot flying in a circle.",
+    goesWith: ["shape_circle", "tf_translate", "shape_glow"],
+  },
+  motion_shake: {
+    name: "Shake",
+    what: "A little random jitter that jumps a few times a second, like an earthquake.",
+    example: "Add it to the position (with Move) for a shaky picture.",
+    goesWith: ["tf_translate", "val_get", "shape_circle"],
+  },
+  motion_tick: {
+    name: "Tick",
+    what: "Counts 0, 1, 2, 3 … in whole steps, like a clock. Pick how many ticks per second.",
+    example: "Plug it into a random block so something changes every tick.",
+    goesWith: ["motion_random", "color_hsv", "pat_random_tile"],
   },
 
   // --- Paint ---
@@ -459,6 +693,16 @@ export const exampleBlurbs = {
   "mouse-glow": "A light that follows your mouse.",
   starfield: "Drifting through a field of stars.",
   "lava-blobs": "Blobs that melt into each other.",
+  "polka-dots": "Colorful dots drifting across the screen.",
+  "rainbow-tunnel": "A rainbow spiral tunnel to fall into.",
+  "falling-stars": "A shower of spinning stars.",
+  "lava-lamp": "Slow glowing blobs of lava.",
+  heartbeat: "A heart that goes thump-thump.",
+  "mouse-sparkles": "Sparkles that dance around your mouse.",
+  "ripple-pond": "Water ripples over a tiled pool floor.",
+  "retro-tv": "Chunky pixels and scanlines, like an old TV.",
+  "flag-designer": "A waving flag with stripes and stars to redesign.",
+  "neon-city": "Race over a neon grid toward a city and a setting sun.",
 };
 
 /** Ids of the examples offered in the Welcome dialog. */
