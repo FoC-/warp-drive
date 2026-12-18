@@ -1,0 +1,42 @@
+{
+  "id": "rainbow-rings",
+  "order": 7,
+  "difficulty": 3,
+  "title": "Rainbow rings",
+  "goal": "Paint rainbow rings that spread out from the middle.",
+  "hint": "A “palette” turns a number into a color. Give it the “length of” the screen position, times a number like 3, and rings appear.",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "color_palette",
+                "inputs": {
+                  "T": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.3
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "within": {
+      "type": "color_palette",
+      "input": "T",
+      "has": ["math_length", "math_distance"]
+    }
+  }
+}

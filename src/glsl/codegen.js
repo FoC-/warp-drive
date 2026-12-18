@@ -3,7 +3,8 @@ import { HELPERS, HELPER_DEPS } from "./helpers.js";
 import { NameScope } from "./names.js";
 
 /**
- * @typedef {{ code: string, type: string }} Typed A GLSL expression and its type id.
+ * @typedef {{ code: string, type: string, owners?: (string | null)[] }} Typed A GLSL expression and its type id.
+ *   Statement-like roots may add `owners`: for each line of `code`, the id of the block that wrote it (source map).
  * @typedef {{ type: string, getFieldValue: (name: string) => any,
  *   getInputTargetBlock: (name: string) => any,
  *   getNextBlock?: () => any, id?: string }} BlockLike
@@ -27,6 +28,16 @@ export class CodegenContext {
   /** Problems found while generating, by block id (first one per block wins). @type {Map<string, string>} */
   diagnostics = new Map();
 
+  /**
+   * Pieces of GLSL a block wrote that came straight from the user (see `claim`), so a compile error that
+   * mentions them can be traced back to that block.
+   * @type {{ blockId: string, text: string }[]}
+   */
+  claims = [];
+
+  /** Uniform-backed inputs used by the program (e.g. "iAudio"); the template declares only these. @type {Set<string>} */
+  uniforms = new Set();
+
   /** @type {Record<string, string>} */ #helperSources;
   /** @type {Record<string, string[]>} */ #helperDeps;
 
@@ -45,6 +56,21 @@ export class CodegenContext {
   useHelper(name) {
     if (!(name in this.#helperSources)) throw new Error(`Unknown GLSL helper: ${name}`);
     this.#helpers.add(name);
+  }
+
+  /** Remember that the program reads a shader uniform such as `iAudio`. @param {string} name */
+  useUniform(name) {
+    this.uniforms.add(name);
+  }
+
+  /**
+   * Say "this exact text in the GLSL was typed by the user in this block". Used for source maps: when the
+   * graphics card complains about a line, the claimed text tells us which block's code is to blame.
+   * @param {BlockLike} block
+   * @param {string} text
+   */
+  claim(block, text) {
+    if (block.id !== undefined && text) this.claims.push({ blockId: block.id, text });
   }
 
   /**
@@ -96,12 +122,22 @@ export class CodegenContext {
    * @returns {string[]} one code string per statement (empty ones are dropped)
    */
   statements(block, name) {
-    const lines = [];
+    return this.statementEntries(block, name).map((e) => e.code);
+  }
+
+  /**
+   * Like `statements`, but each statement also says which block wrote it (for source maps).
+   * @param {BlockLike} block
+   * @param {string} name Statement input name
+   * @returns {{ code: string, owner: string | undefined }[]}
+   */
+  statementEntries(block, name) {
+    const entries = [];
     for (let s = block.getInputTargetBlock(name); s; s = s.getNextBlock?.()) {
       const { code } = this.evalBlock(s);
-      if (code) lines.push(code);
+      if (code) entries.push({ code, owner: s.id });
     }
-    return lines;
+    return entries;
   }
 
   /**

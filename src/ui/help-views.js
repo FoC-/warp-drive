@@ -1,5 +1,6 @@
 import { glossary, startSteps, tips, blocks as blockHelp } from "../help/content.js";
 import { h } from "./dom.js";
+import { challengeCard, progressText } from "./challenges-view.js";
 
 /**
  * Pure builders for the help drawer's content. Each returns a DOM node; nothing here talks to
@@ -112,6 +113,32 @@ export function recipesView(recipes, onAdd) {
         h("p", { class: "recipe-summary" }, r.summary),
         h("p", {}, r.explain),
         h("button", { class: "btn btn-primary", type: "button", onclick: () => onAdd(r) }, "➕ Add to workspace")
+      )
+    )
+  );
+}
+
+/**
+ * "Challenges": a short intro, the progress, and the same mission cards as the Challenges dialog.
+ * @param {import("../challenges/index.js").Challenge[]} challenges
+ * @param {{ progress: { isDone: (id: string) => boolean, active: () => string | null, done: () => string[] },
+ *   onStart: (challenge: import("../challenges/index.js").Challenge) => void }} options
+ */
+export function challengesView(challenges, { progress, onStart }) {
+  return h(
+    "div",
+    { class: "help-view", "data-challenges-view": "" },
+    h(
+      "p",
+      { class: "help-blurb" },
+      "Little missions with a starting picture and a goal. Starting one replaces your blocks (save yours first with 📁 Projects)."
+    ),
+    h("p", { class: "challenges-progress" }, progressText(progress.done().length, challenges.length)),
+    h(
+      "ul",
+      { class: "challenge-list challenge-list-compact", "aria-label": "Challenges" },
+      ...challenges.map((c, index) =>
+        challengeCard(c, { index, done: progress.isDone(c.id), active: progress.active() === c.id, onStart })
       )
     )
   );

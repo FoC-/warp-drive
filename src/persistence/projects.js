@@ -192,6 +192,17 @@ export function createProjectStore({
     /** "Save as…": keep `state` as a new project. @param {string} name @param {object} state */
     saveAs: (name, state) => add(name, state),
 
+    /**
+     * "Save": replace the program of an existing project (name and creation date stay), e.g. after more work.
+     * @param {string} id @param {object} state
+     */
+    update: (id, state) =>
+      change(id, (p) => {
+        const valid = check(state);
+        if (!valid.ok) return valid;
+        return { ok: true, project: { ...p, state, hasRaw: valid.hasRaw, modified: now() } };
+      }),
+
     /** @param {string} id @param {string} name */
     rename: (id, name) =>
       change(id, (p) => ({ ok: true, project: { ...p, name: cleanName(name, p.name), modified: now() } })),

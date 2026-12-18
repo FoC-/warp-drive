@@ -1,0 +1,130 @@
+{
+  "id": "make-it-yours",
+  "order": 1,
+  "difficulty": 1,
+  "title": "Make it yours",
+  "goal": "Change three numbers and one color so the picture looks like you.",
+  "hint": "Click a number to get a slider and drag it. Click a color swatch to pick a new one. The picture changes while you drag.",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_gradient",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#060818"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#1b1060"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "shape_fill",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_circle",
+                            "inputs": {
+                              "P": {
+                                "block": {
+                                  "type": "tf_translate",
+                                  "inputs": {
+                                    "X": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.25
+                                        }
+                                      }
+                                    },
+                                    "Y": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "R": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.4
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#ff8800"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.05
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "all": [
+      {
+        "changed": {
+          "field": "VALUE",
+          "min": 3
+        }
+      },
+      {
+        "changed": {
+          "field": "COLOUR",
+          "min": 1
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "id": "spin-city",
+  "order": 5,
+  "difficulty": 2,
+  "title": "Spin city",
+  "goal": "Make the picture rotate, then give it a swirl.",
+  "hint": "Plug a “rotate” block into the box's position and give its angle the “time” block. Then add a “swirl” (🌊 Warps) in between.",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_gradient",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#060818"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#1b1060"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "shape_fill",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_box",
+                            "inputs": {
+                              "W": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.4
+                                  }
+                                }
+                              },
+                              "H": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.15
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#22e4ff"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.02
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "all": [
+      {
+        "within": {
+          "type": "shape_*",
+          "input": "P",
+          "has": "tf_rotate"
+        }
+      },
+      {
+        "within": {
+          "type": "tf_rotate",
+          "input": "A",
+          "has": ["in_time", "motion_spin", "motion_wave"]
+        }
+      },
+      {
+        "has": "warp_swirl"
+      }
+    ]
+  }
+}

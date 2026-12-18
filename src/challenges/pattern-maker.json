@@ -1,0 +1,98 @@
+{
+  "id": "pattern-maker",
+  "order": 4,
+  "difficulty": 2,
+  "title": "Pattern maker",
+  "goal": "Turn the single dot into a whole grid of dots.",
+  "hint": "Use a “repeat” block from 🌀 Bend space. Plug it into the circle's position socket and change its “every” number.",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_gradient",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#060818"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#1b1060"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "shape_fill",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_circle",
+                            "inputs": {
+                              "R": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.12
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#ff3df2"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.03
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "within": {
+      "type": "shape_*",
+      "input": "P",
+      "has": "tf_repeat"
+    }
+  }
+}

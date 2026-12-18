@@ -49,7 +49,7 @@ default gradient is shown. Extra final blocks show a warning because only the fi
 ### Help, onboarding and recipes
 
 - First visit: a **Welcome, pilot!** dialog offers starter programs (reopen it from Help). A small **First flight** checklist tracks your first steps.
-- **Help (?)** opens a drawer: Start here, Blocks (what each block does, with "goes with" chips), Shader words, and **Recipes** (small block groups you can add to your workspace).
+- **Help (?)** opens a drawer: Start here, Blocks (what each block does, with "goes with" chips), Shader words, **Recipes** (small block groups you can add to your workspace) and **Challenges**.
 - **Explain mode** (in the drawer): click any block, in the workspace or the toolbox, to see its help card. Hovering a block also shows a tooltip.
 - All wording lives in `src/help/content.js`; recipes are JSON files in `src/recipes/` (fragments, never a second Final color); block colours live in `src/blockly/theme.js`.
 
@@ -60,6 +60,13 @@ default gradient is shown. Extra final blocks show a warning because only the fi
 - **Export page** builds one `.html` with the shader, a small WebGL2 player (`src/export/standalone-runtime.js`, same mouse and size rules as the app, checked by a test), pause with Space or the button, and a friendly message when WebGL2 is missing. It makes no network requests; the only URL is the "Made with Warp Drive" link, which is just a link.
 - **Projects** live in `localStorage` under `warp-drive:projects:v1` (`src/persistence/projects.js`): at most 50 projects, 200,000 characters each and about 2,000,000 in total; a full browser storage gives a friendly message. Thumbnails are drawn on demand (never for programs with raw GLSL). Opening a project is a normal load, so safe boot and autosave work as always; importing runs the same validation as share links, and a project with raw GLSL asks before it is kept or opened.
 - On screens up to 700px wide the toolbox is a strip along the bottom. Crossing that width re-creates the editor with the other layout and carries the blocks, zoom and scroll over; the undo history does not survive that switch.
+
+### Errors, challenges and sound
+
+- **Errors point at blocks.** Blocks normally cannot make invalid GLSL, but a raw GLSL block can. When the graphics card refuses a program, the status strip says it in plain words ("Something in the block “depth” doesn't fit. Check its sockets."), the five most common error shapes are translated (unknown word, mixed types, wrong number of values, typo, name used twice), and the technical text is under **Details**. The block to blame gets a red pulsing outline, is selected and scrolled into view; it clears as soon as the program compiles. How: `generateProgram` returns a source map (`lineMap`: GLSL line → block id, plus `claims` for text typed inside raw blocks), `src/glsl/diagnose.js` parses and translates the error, `src/blockly/error-highlight.js` marks the block. A raw _shader_ block owns every line and keeps the user's own line numbers. To see it in the dev server, run `await __warp.loadBuggy("undeclared")` (or `"type"`, `"fixed"`) in the console; that helper does not exist in production builds.
+- **Challenges** (🎯 in the top bar and phone menu, and a Help tab): eight missions as cards with stars, a goal, a hint behind a button and a progress tick. Starting one loads its blocks; the program is checked after every successful compile, and when the check passes there is a small confetti burst (still with reduced motion), the challenge is remembered in `localStorage` (`warp-drive:challenges:v1`) and **Next challenge** is offered. A challenge being played survives a reload.
+- **Sound.** The Sensors blocks **sound loudness**, **bass**, **middle** and **treble** read `iAudio` (a vec4, 0..1 each), declared in the shader only when the program uses it. A **Turn on microphone** button appears on the picture only when a sound block is present. Nothing asks for the microphone until it is pressed; denied, missing or insecure-page cases get a friendly message. Sound is analysed on the device (Web Audio `AnalyserNode`), never recorded, stored or sent, and the microphone is released on the second press, when the tab is hidden and on `pagehide`. Without it, a pretend **demo beat** drives the blocks so the toy still moves. Exported pages carry the same demo beat and their own microphone button.
+- **Save / Save as… / New.** The project you opened or saved last is the "current project" (shown in the window title and the Projects dialog). **Save** writes the blocks over it, **Save as…** makes a new one, and **New** (or loading an example, a challenge or a link) detaches it so a stray Save cannot overwrite it.
 
 ### Keyboard shortcuts
 
@@ -120,12 +127,14 @@ dialog shows the link to copy by hand.
 
 **What is stored (localStorage).**
 
-| Key                       | Content                                                      |
-| ------------------------- | ------------------------------------------------------------ |
-| `warp-drive:workspace:v1` | Autosave of your blocks.                                     |
-| `warp-drive:booting:v1`   | Present while a new program has not yet proven it can draw.  |
-| `warp-drive:recovery:v1`  | The program that failed to start (and the save it replaced). |
-| `warp-drive:quality:v1`   | Render scale (1, 0.75 or 0.5).                               |
+| Key                             | Content                                                      |
+| ------------------------------- | ------------------------------------------------------------ |
+| `warp-drive:workspace:v1`       | Autosave of your blocks.                                     |
+| `warp-drive:booting:v1`         | Present while a new program has not yet proven it can draw.  |
+| `warp-drive:recovery:v1`        | The program that failed to start (and the save it replaced). |
+| `warp-drive:quality:v1`         | Render scale (1, 0.75 or 0.5).                               |
+| `warp-drive:challenges:v1`      | Finished challenges and the one being played.                |
+| `warp-drive:current-project:v1` | The project you are working on (for Save).                   |
 
 **Reset.** Stuck on something? Open the browser console and run `localStorage.clear()` (or delete just the keys
 above in DevTools → Application → Local Storage), then reload. The **Reset** button only restores the starter
@@ -160,9 +169,12 @@ src/blocks/                block modules + registry (index.js); one file per too
   def.js                   shared helpers (blockDef layout helper), colors per type, module typedef
   inputs.js values.js names.js transforms.js warps.js shapes.js patterns.js math.js motion.js color.js effects.js output.js advanced.js
 src/fields/                custom Blockly fields (slider number, colour picker, code text)
-src/blockly/               Blockly glue: workspace.js, generator.js, randomize.js, warnings.js
+src/blockly/               Blockly glue: workspace.js, generator.js (also the source map), randomize.js, warnings.js, error-highlight.js
 src/glsl/                  types.js (type system), names.js (named values), codegen.js, helpers.js (GLSL helper functions),
-                           template.js (shader wrapper, error line mapping), fullscreen.vert
+                           template.js (shader wrapper, error line mapping, iAudio declaration), diagnose.js (error -> block + plain words), fullscreen.vert
+src/audio/                 analysis.js (pure maths: bands, smoothing, demo beat), microphone.js (getUserMedia + analyser wrapper), audio-input.js
+src/challenges/            one JSON file per challenge, check.js (declarative rules), progress.js, controller.js, index.js loader
+src/dev/                   developer-only helpers (a deliberately broken program), loaded only by the dev server
 src/renderer/              Renderer (WebGL2 loop, uniforms, context loss), NullRenderer (no WebGL2), program.js (compile/link),
                            mouse.js (iMouse + pointer tracking), quality.js (render scale), timing.js (frame clock, watchdogs)
 src/examples/              one JSON file per example + index.js loader
@@ -211,6 +223,36 @@ GLSL helpers live in `src/glsl/helpers.js` as named source snippets (prefix `wd`
 helpers instead of repeating a sub-expression, or when GLSL would be undefined for some inputs
 (division by zero, `normalize(0)`, and so on). Transform blocks (`src/blocks/transforms.js`) take a
 `vec2` and return a `vec2`; unconnected position inputs default to `uv`.
+
+### Add a challenge
+
+Drop `src/challenges/my-challenge.json` in the folder; it appears in the dialog and the Help tab by `order`:
+
+```json
+{
+  "title": "Wake it up",
+  "goal": "One sentence: what the player should achieve.",
+  "hint": "A few words of help, shown only when asked.",
+  "difficulty": 1,
+  "order": 2,
+  "workspace": { "blocks": { "languageVersion": 0, "blocks": [] } },
+  "check": { "within": { "type": "shape_circle", "input": "R", "has": ["in_time", "motion_pulse"] } }
+}
+```
+
+`workspace` is the starting program (a Blockly save, like an example). `check` is a JSON rule over the saved program
+(see the top of `src/challenges/check.js` for `all`, `any`, `not`, `has`, `count`, `within`, `changed`, `glsl`;
+`"shape_*"` matches by prefix). Only the program under the first Final color counts. Then add a known-good solution for
+it to `src/challenges/challenges.test.js`: that test applies it to the start, and asserts that the check fails on the start
+and passes on the solution.
+
+### Add an audio-driven block
+
+Sound blocks are rows of `SOUND_BLOCKS` in `src/blocks/inputs.js`: each is a type, a label and the `iAudio` channel it reads
+(`x` loudness, `y` bass, `z` middle, `w` treble). Add a row, help text in `src/help/content.js` and the toolbox entry
+is generated. A generator for a block that needs sound calls `ctx.useUniform("iAudio")`, which declares the uniform and
+shows the microphone button. A new measurement (not a new use of the four channels) goes in `src/audio/analysis.js`
+(tested with fake data, see `audio.test.js`) and in the `iAudio` upload in `Renderer`'s draw.
 
 ### Add an example
 

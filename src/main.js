@@ -5,6 +5,8 @@ import { createRenderer } from "./renderer/index.js";
 import { createWorkspace } from "./blockly/workspace.js";
 import { generateProgram } from "./blockly/generator.js";
 import { updateWarnings } from "./blockly/warnings.js";
+import { createErrorHighlight, describeBlock } from "./blockly/error-highlight.js";
+import { diagnoseCompileError } from "./glsl/diagnose.js";
 import { createStatusBar } from "./ui/statusbar.js";
 import { createExamplesMenu } from "./ui/examples-menu.js";
 import { createCodePanel } from "./ui/code-panel.js";
@@ -34,6 +36,14 @@ import { downloadBlob, timestampName } from "./capture/download.js";
 import { buildStandaloneHtml } from "./export/standalone.js";
 import { createProjectStore } from "./persistence/projects.js";
 import { createHelpPanel } from "./ui/help-panel.js";
+import { createChallengesDialog } from "./ui/challenges-dialog.js";
+import { createChallengeBar } from "./ui/challenge-bar.js";
+import { createMicButton } from "./ui/mic-button.js";
+import { createMicrophone } from "./audio/microphone.js";
+import { createAudioInput } from "./audio/audio-input.js";
+import { challenges } from "./challenges/index.js";
+import { createChallengeProgress } from "./challenges/progress.js";
+import { createChallengeController } from "./challenges/controller.js";
 import { createWelcomeDialog } from "./ui/welcome.js";
 import { createThumbnails } from "./ui/thumbnails.js";
 import { createChecklist, idsForEvent } from "./ui/checklist.js";
@@ -113,6 +123,7 @@ renderer.start();
 disposers.push(() => renderer.dispose());
 
 let lastGlsl = null;
+const errorHighlight = createErrorHighlight();
 /** Result of the latest compile, so "Export page" does not save a shader that does not run. */
 let lastResult = "ok";
 
@@ -130,17 +141,21 @@ function compile(workspace) {
 
 function compileNow(workspace) {
   let glsl;
+  let program;
   try {
-    const program = generateProgram(workspace);
+    program = generateProgram(workspace);
     glsl = program.glsl;
     updateWarnings(workspace, program.diagnostics);
   } catch (err) {
     console.error("Could not generate code:", err);
+    errorHighlight.clear();
     status.setError(`Something went wrong while turning the blocks into code (${err.message}). Try Undo, or Reset.`);
     return "crashed";
   }
   autosave.schedule();
-  if (glsl === lastGlsl && !pendingNote) return "ok"; // nothing new to show (e.g. blocks were only moved)
+  micButton.setVisible(program.usesAudio);
+  // Nothing new to show (e.g. blocks were only moved); but a program that failed to compile must be tried again.
+  if (glsl === lastGlsl && !pendingNote && lastResult === "ok") return "ok";
   lastGlsl = glsl;
   codePanel.setCode(glsl);
   if (!renderer.supported) {
@@ -158,14 +173,24 @@ function compileNow(workspace) {
     result = { ok: false, error: `The picture could not be updated (${err.message}).` };
   }
   if (result.ok) {
+    errorHighlight.clear();
     status.setOk(pendingNote ? `Shader compiled OK · ${pendingNote}` : undefined);
     pendingNote = null;
+    challengeCtl.evaluate(); // only a program that works can complete a challenge
     return "ok";
   }
   // The previous program keeps running; if it is already proven, nothing is left to watch.
   if (renderer.stable) guard.disarm();
-  status.setError(result.error);
+  showShaderError(workspace, program, result.error);
   return "shader-error";
+}
+
+/** A compile error: say it in plain words, with the technical text under "Details", and mark the block. */
+function showShaderError(workspace, program, error) {
+  const diagnosis = diagnoseCompileError(error, program, (id) => describeBlock(workspace.getBlockById(id)));
+  status.setError(error, { friendly: diagnosis.friendly });
+  if (diagnosis.blockId) errorHighlight.show(workspace, diagnosis.blockId);
+  else errorHighlight.clear();
 }
 
 const editor = createWorkspace($("blockly-root"), compile);
@@ -179,6 +204,11 @@ if (import.meta.env.DEV) {
     },
     editor,
     compile,
+    /** Load a program with a deliberate GLSL mistake inside nested blocks, to see the error highlight. */
+    async loadBuggy(kind) {
+      const { buggyProgram } = await import("./dev/buggy-program.js");
+      return loadState(buggyProgram(kind));
+    },
   };
 }
 disposers.push(editor.dispose);
@@ -216,6 +246,10 @@ let loading = false;
  * @returns {boolean} false if the state was rejected (too big, unknown blocks) or could not be compiled to code
  */
 function loadState(state, options) {
+  // Whatever is loaded here is no longer the open project, and ends a challenge in progress
+  // (the challenge's own start goes through the same door and tells the controller first).
+  challengeCtl.noteLoad();
+  projectsDialog.clearCurrent();
   loading = true;
   try {
     editor.loadState(state, options);
@@ -323,6 +357,9 @@ async function restoreInitialWorkspace() {
     if (loadState(saved.state)) {
       pendingNote ??= "restored your last session";
       compile(workspace);
+      // The blocks are what the person left: they are still working on that challenge / project.
+      challengeCtl.resume(lastSession.challenge);
+      projectsDialog.setCurrent(lastSession.project);
       return;
     }
     guard.quarantine(saved.state); // keep it: do not destroy what we could not open
@@ -382,6 +419,7 @@ disposers.push(
   bindButton($("randomize"), randomize).dispose,
   bindButton($("tidy"), () => workspace.cleanUp()).dispose,
   bindButton($("new"), () => {
+    // loadState detaches the current project too, so a later Save can't overwrite it with an empty page.
     if (confirm("Remove all blocks?")) loadState(EMPTY_STATE);
   }).dispose,
   bindButton($("reset"), () => {
@@ -498,9 +536,78 @@ const projectsDialog = createProjectsDialog($("projects-dialog"), {
   download: downloadBlob,
   say,
   confirmRaw: () => confirm(RAW_PROJECT_WARNING),
+  onCurrentChange: (project) => {
+    flags.set(FLAG_KEYS.currentProject, project?.id ?? null);
+    document.title = project ? `${project.name} · Warp Drive` : "Warp Drive";
+    const save = $("save-project");
+    save.title = project
+      ? `Save your blocks over “${project.name}”`
+      : "Save your blocks as a project (asks for a name the first time)";
+    $("projects").title = project
+      ? `Projects. You are working on “${project.name}”`
+      : "Save your work with a name, and open it again later";
+  },
 });
 disposers.push(promptDialog.dispose, projectsDialog.dispose, toast.dispose);
-disposers.push(bindButton($("projects"), () => projectsDialog.show()).dispose);
+disposers.push(
+  bindButton($("projects"), () => projectsDialog.show()).dispose,
+  bindButton($("save-project"), () => projectsDialog.save(), sayError("The project could not be saved.")).dispose
+);
+
+// --- sound: the microphone is only asked for after a click on the button on the picture ---
+
+const mic = createMicrophone();
+const audioInput = createAudioInput({ mic });
+renderer.setAudioSource((t) => audioInput.read(t));
+const micButton = createMicButton($("mic"), {
+  mic,
+  say: (message, isError) => toast.show(message, { error: isError }),
+});
+disposers.push(micButton.dispose);
+
+// --- challenges ---
+
+const challengeProgress = createChallengeProgress(flags, FLAG_KEYS.challenges, (id) =>
+  challenges.some((c) => c.id === id)
+);
+const challengeBar = createChallengeBar($("challenge-bar"), {
+  onRestart: () => challengeCtl.restart(),
+  onQuit: () => challengeCtl.quit(),
+  onNext: () => challengeCtl.next(),
+  onOpenList: () => challengesDialog.show(),
+});
+const challengeCtl = createChallengeController({
+  challenges,
+  progress: challengeProgress,
+  load: (workspace) => {
+    const ok = loadState(workspace);
+    if (ok) lightspeed.play();
+    return ok;
+  },
+  getState: () => editor.serialize(),
+  getGlsl: () => lastGlsl ?? "",
+  bar: challengeBar,
+  dialog: { refresh: () => challengesDialog.refresh() },
+  say: (message, isError) => toast.show(message, { error: isError }),
+});
+/** What was open last time; read before the restore below, because loading detaches both. */
+const lastSession = { challenge: challengeProgress.active(), project: flags.get(FLAG_KEYS.currentProject, null) };
+/** Start a challenge; on a phone, switch to the blocks screen where the work happens. */
+const startChallenge = (challenge) => {
+  helpPanel.close();
+  if (!challengeCtl.start(challenge.id)) return;
+  if (phone?.matches) mobileNav.setView("blocks");
+};
+const challengesDialog = createChallengesDialog($("challenges-dialog"), {
+  challenges,
+  progress: challengeProgress,
+  onStart: startChallenge,
+});
+disposers.push(
+  challengeBar.dispose,
+  challengesDialog.dispose,
+  bindButton($("challenges"), () => challengesDialog.show()).dispose
+);
 
 // --- onboarding, help and first-run extras ---
 
@@ -553,6 +660,9 @@ const helpPanel = createHelpPanel($("help-panel"), {
   onAddRecipe: addRecipe,
   onWelcome: () => welcome.show(),
   onExplainChange: (on) => flags.set(FLAG_KEYS.explain, on),
+  challenges,
+  challengeProgress,
+  onStartChallenge: startChallenge,
 });
 helpPanel.setExplain(flags.get(FLAG_KEYS.explain, false) === true);
 const explainOptions = { isOn: () => helpPanel.explain, onBlock: helpPanel.showBlock };

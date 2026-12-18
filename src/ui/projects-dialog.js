@@ -25,8 +25,13 @@ export function gradientFor(id) {
  * The "My projects" dialog: save the current blocks under a name, then open, rename, copy, export or delete
  * saved projects, or import one from a file. All data work happens in the injected project store.
  *
- * Expected markup: a `<dialog>` with `[data-projects-close]`, `[data-projects-save]`, `[data-projects-import]`,
- * `[data-projects-file]` (file input), `[data-projects-message]`, `[data-projects-list]` and `[data-projects-empty]`.
+ * It also remembers the "current project": the one opened or saved last. "Save" writes the blocks over it,
+ * "Save as…" makes a new one (and it becomes the current one), and loading something else (see
+ * `clearCurrent`) detaches it so a stray Save can't overwrite a project with unrelated blocks.
+ *
+ * Expected markup: a `<dialog>` with `[data-projects-close]`, `[data-projects-save-as]`, `[data-projects-save]`,
+ * `[data-projects-import]`, `[data-projects-file]` (file input), `[data-projects-current]`,
+ * `[data-projects-message]`, `[data-projects-list]` and `[data-projects-empty]`.
  *
  * @param {HTMLDialogElement} dialog
  * @param {object} options
@@ -39,7 +44,15 @@ export function gradientFor(id) {
  * @param {(message: string) => void} [options.say] short message for the status line
  * @param {() => boolean} [options.confirmRaw] ask before keeping/running a program with raw GLSL
  * @param {() => number} [options.now]
- * @returns {{ show: () => void, hide: () => void, refresh: () => void, dispose: () => void }}
+ * @param {(current: { id: string, name: string } | null) => void} [options.onCurrentChange] the current project changed
+ * @returns {{
+ *   show: () => void, hide: () => void, refresh: () => void, dispose: () => void,
+ *   current: () => { id: string, name: string } | null,
+ *   setCurrent: (id: string | null) => boolean,
+ *   clearCurrent: () => void,
+ *   save: () => Promise<boolean>,
+ *   saveAs: () => Promise<boolean>
+ * }}
  */
 export function createProjectsDialog(
   dialog,
@@ -53,12 +66,17 @@ export function createProjectsDialog(
     say = () => {},
     confirmRaw = () => true,
     now = Date.now,
+    onCurrentChange = () => {},
   }
 ) {
   const $ = (selector) => /** @type {HTMLElement} */ (dialog.querySelector(selector));
   const list = $("[data-projects-list]");
   const empty = $("[data-projects-empty]");
   const message = $("[data-projects-message]");
+  const currentLine = $("[data-projects-current]");
+  const overwriteButton = $("[data-projects-save]");
+  /** @type {{ id: string, name: string } | null} */
+  let current = null;
   const file = /** @type {HTMLInputElement} */ ($("[data-projects-file]"));
   let generation = 0;
   let disposed = false;
@@ -67,6 +85,23 @@ export function createProjectsDialog(
     message.textContent = text;
     message.dataset.state = isError ? "error" : "ok";
   };
+
+  function setCurrentProject(project) {
+    const next = project ? { id: project.id, name: project.name } : null;
+    if (next?.id === current?.id && next?.name === current?.name) return;
+    current = next;
+    showCurrent();
+    onCurrentChange(current);
+  }
+
+  function showCurrent() {
+    currentLine.textContent = current ? `Working on: “${current.name}”` : "Not saved as a project yet.";
+    currentLine.dataset.state = current ? "on" : "off";
+    overwriteButton.disabled = !current;
+    overwriteButton.title = current
+      ? `Save your blocks over “${current.name}”`
+      : "Open a project, or use “Save as…” first";
+  }
 
   function card(info) {
     const picture = h("div", { class: "project-thumb", "aria-hidden": "true" });
@@ -133,6 +168,11 @@ export function createProjectsDialog(
     }
     list.replaceChildren(...result.projects.map(card));
     empty.hidden = result.projects.length > 0;
+    // The current project may have been deleted (or renamed) in another tab.
+    if (current) {
+      const mine = result.projects.find((p) => p.id === current?.id);
+      setCurrentProject(mine ?? null);
+    }
   }
 
   function open(id) {
@@ -140,22 +180,46 @@ export function createProjectsDialog(
     if (!found.ok) return tell(found.error, true);
     if (found.project.hasRaw && !confirmRaw()) return;
     if (!onOpen(found.project)) return tell("That project couldn't be opened. It may be damaged.", true);
+    setCurrentProject(found.project);
     hide();
     say(`Opened “${found.project.name}”`);
   }
 
-  async function saveCurrent() {
+  /** "Save as…": a new project with a name the person picks. @returns {Promise<boolean>} saved */
+  async function saveAs() {
     const name = await prompt.askName({
       title: "Save as…",
       label: "Give your project a name",
-      value: "My project",
+      value: current ? `${current.name} 2` : "My project",
       confirmLabel: "Save",
     });
-    if (name === null) return;
+    if (name === null) return false;
     const saved = store.saveAs(name, getState());
-    if (!saved.ok) return tell(saved.error, true);
+    if (!saved.ok) {
+      tell(saved.error, true);
+      say(saved.error);
+      return false;
+    }
+    setCurrentProject(saved.project);
     refresh();
     tell(`Saved “${saved.project.name}”.`);
+    say(`Saved “${saved.project.name}” 💾`);
+    return true;
+  }
+
+  /** "Save": overwrite the current project (or fall back to "Save as…" when there is none). @returns {Promise<boolean>} */
+  async function save() {
+    if (!current) return saveAs();
+    const done = store.update(current.id, getState());
+    if (!done.ok) {
+      tell(done.error, true);
+      say(done.error);
+      return false;
+    }
+    refresh();
+    tell(`Saved “${done.project.name}”.`);
+    say(`Saved “${done.project.name}” 💾`);
+    return true;
   }
 
   async function rename(info) {
@@ -168,6 +232,7 @@ export function createProjectsDialog(
     if (name === null) return;
     const done = store.rename(info.id, name);
     if (!done.ok) return tell(done.error, true);
+    if (current?.id === done.project.id) setCurrentProject(done.project);
     refresh();
     tell(`Renamed to “${done.project.name}”.`);
   }
@@ -189,6 +254,7 @@ export function createProjectsDialog(
     if (!sure) return;
     const done = store.remove(info.id);
     if (!done.ok) return tell(done.error, true);
+    if (current?.id === info.id) setCurrentProject(null);
     refresh();
     tell(`Deleted “${info.name}”.`);
   }
@@ -222,7 +288,8 @@ export function createProjectsDialog(
 
   const offs = [
     listen($("[data-projects-close]"), "click", hide),
-    listen($("[data-projects-save]"), "click", saveCurrent),
+    listen($("[data-projects-save-as]"), "click", saveAs),
+    listen(overwriteButton, "click", save),
     listen($("[data-projects-import]"), "click", () => file.click()),
     listen(file, "change", importFile),
   ];
@@ -231,17 +298,35 @@ export function createProjectsDialog(
     tell("");
     refresh();
     openDialog(dialog);
-    $("[data-projects-save]").focus();
+    $("[data-projects-save-as]").focus();
   }
   function hide() {
     generation++;
     closeDialog(dialog);
   }
 
+  showCurrent();
+
   return {
     show,
     hide,
     refresh,
+    current: () => current,
+    /** Make a saved project the current one (e.g. after a reload). @returns {boolean} false if it is gone */
+    setCurrent(id) {
+      if (!id) {
+        setCurrentProject(null);
+        return true;
+      }
+      const found = store.get(id);
+      if (!found.ok) return false;
+      setCurrentProject(found.project);
+      return true;
+    },
+    /** The blocks on screen are no longer that project (New, an example, a challenge …). */
+    clearCurrent: () => setCurrentProject(null),
+    save,
+    saveAs,
     dispose() {
       disposed = true;
       offs.forEach((off) => off());

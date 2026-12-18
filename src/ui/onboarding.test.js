@@ -214,11 +214,11 @@ describe("help panel", () => {
     panel.dispose();
   });
 
-  it("has four tabs operated with the arrow keys, and renders every block", () => {
+  it("has five tabs operated with the arrow keys, and renders every block", () => {
     const { panel, root } = make();
     panel.open();
     const tabs = root.querySelectorAll('[role="tab"]');
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(5);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
     root
       .querySelector("[data-help-tabs]")

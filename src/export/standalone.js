@@ -25,6 +25,12 @@ const STYLE = `
     background: rgba(11, 13, 26, 0.55); border: 1px solid rgba(238, 240, 255, 0.25); border-radius: 10px; opacity: 0.55;
     transition: opacity 0.2s; }
   #pause { right: 12px; cursor: pointer; }
+  #mic { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 6px 12px; color: #eef0ff;
+    font: 700 14px system-ui, sans-serif; background: rgba(11, 13, 26, 0.55); border: 1px solid rgba(238, 240, 255, 0.25);
+    border-radius: 10px; cursor: pointer; opacity: 0.75; }
+  #mic[hidden] { display: none; }
+  #mic:hover, #mic:focus-visible { opacity: 1; }
+  #mic:focus-visible { outline: 2px solid #22e4ff; outline-offset: 2px; }
   #credit { left: 12px; text-decoration: none; font-weight: 600; font-size: 13px; }
   #pause:hover, #pause:focus-visible, #credit:hover, #credit:focus-visible { opacity: 1; }
   #pause:focus-visible, #credit:focus-visible { outline: 2px solid #22e4ff; outline-offset: 2px; }
@@ -41,7 +47,8 @@ const STYLE = `
  * @returns {string} complete HTML document
  */
 export function buildStandaloneHtml(mainImageSource, { title = "My Warp Drive shader" } = {}) {
-  const data = scriptJson({ vertex: vertexSource, fragment: buildFragmentSource(mainImageSource) });
+  const audio = /\biAudio\b/.test(mainImageSource);
+  const data = scriptJson({ vertex: vertexSource, fragment: buildFragmentSource(mainImageSource), audio });
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -54,6 +61,7 @@ export function buildStandaloneHtml(mainImageSource, { title = "My Warp Drive sh
 <canvas id="view" tabindex="0" aria-label="Animated shader. Space plays or pauses."></canvas>
 <div id="problem" role="alert" hidden></div>
 <button id="pause" type="button" aria-pressed="false" title="Pause (Space)">⏸ Pause</button>
+<button id="mic" type="button" aria-pressed="false" hidden title="Use your microphone to move the picture. Your sound stays on this device and is never saved or recorded."><span>🎤 Turn on microphone (demo beat plays)</span></button>
 <a id="credit" href="${CREDIT_URL}" target="_blank" rel="noopener noreferrer">Made with Warp Drive</a>
 <script type="application/json" id="warp-data">${data}</script>
 <script>

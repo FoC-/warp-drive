@@ -454,7 +454,8 @@ body {
   border-color: var(--ok);
 }
 
-.checklist.celebrate::after {
+.checklist.celebrate::after,
+.challenge-bar.celebrate::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -1806,5 +1807,355 @@ dialog::backdrop {
   }
   .projects-list {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* ---------- error highlight, status details ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The block a compile error points at: a red outline that pulses (static with reduced motion). */
+.wd-error-block > .blocklyPath {
+  stroke: var(--error);
+  stroke-width: 4px;
+  animation: error-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes error-pulse {
+  0%,
+  100% {
+    stroke-opacity: 1;
+    filter: drop-shadow(0 0 2px rgba(255, 107, 129, 0.6));
+  }
+  50% {
+    stroke-opacity: 0.45;
+    filter: drop-shadow(0 0 10px rgba(255, 107, 129, 1));
+  }
+}
+
+.status-body {
+  min-width: 0;
+}
+
+.status[data-state="error"] .status-friendly {
+  font-family: var(--font);
+  font-size: 1rem;
+}
+
+.status-toggle {
+  margin-left: 6px;
+  padding: 1px 10px;
+  color: var(--error);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.status-toggle:hover,
+.status-toggle[aria-expanded="true"] {
+  color: #2a0510;
+  background: var(--error);
+}
+
+.status-details {
+  margin: 8px 0 0;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.status-details[hidden] {
+  display: none;
+}
+
+/* ---------- microphone button ---------- */
+
+.mic-btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--text);
+  background: rgba(11, 13, 26, 0.7);
+  border: 1px solid rgba(238, 240, 255, 0.3);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.2s;
+}
+
+.mic-btn[hidden] {
+  display: none;
+}
+
+.mic-btn:hover:not(:disabled) {
+  background: rgba(34, 228, 255, 0.25);
+  box-shadow: 0 0 12px rgba(34, 228, 255, 0.5);
+}
+
+.mic-btn:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.mic-tag {
+  padding: 1px 8px;
+  color: #0b0d1a;
+  background: var(--sun);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.mic-btn[data-state="on"] {
+  border-color: var(--ok);
+  box-shadow: 0 0 12px rgba(92, 242, 160, 0.45);
+}
+
+.mic-btn[data-state="on"] .mic-tag {
+  background: var(--ok);
+}
+
+.mic-btn[data-state="blocked"] {
+  border-color: var(--error);
+}
+
+/* ---------- challenges ---------- */
+
+.challenges-dialog {
+  width: min(820px, 94vw);
+  max-height: 90vh;
+  padding: 18px 22px 22px;
+  overflow: auto;
+}
+
+.challenges-dialog h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.challenges-intro {
+  margin: 8px 0 4px;
+  color: var(--muted);
+}
+
+.challenges-progress {
+  margin: 4px 0 12px;
+  color: var(--ok);
+  font-weight: 800;
+}
+
+.challenge-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge-list-compact {
+  grid-template-columns: 1fr;
+}
+
+.projects-current {
+  min-height: 1.3em;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.projects-current[data-state="on"] {
+  color: var(--cyan);
+}
+
+.challenge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+
+.challenge-card:hover,
+.challenge-card:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(34, 228, 255, 0.3);
+}
+
+.challenge-card[data-done="true"] {
+  border-color: rgba(92, 242, 160, 0.55);
+}
+
+.challenge-card[data-active="true"] {
+  border-color: var(--magenta);
+}
+
+.challenge-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.challenge-badge {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #0b0d1a;
+  background: var(--cyan);
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.challenge-card[data-done="true"] .challenge-badge {
+  background: var(--ok);
+}
+
+.challenge-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.challenge-stars {
+  flex: 0 0 auto;
+  color: var(--sun);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.star-off {
+  color: var(--border);
+}
+
+.challenge-goal {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.challenge-hint {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--text);
+  background: rgba(255, 210, 63, 0.1);
+  border-left: 3px solid var(--sun);
+  border-radius: 6px;
+}
+
+.challenge-hint[hidden] {
+  display: none;
+}
+
+.challenge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.challenge-bar {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  background: linear-gradient(90deg, rgba(255, 61, 242, 0.18), rgba(34, 228, 255, 0.18));
+  border-bottom: 1px solid var(--border);
+}
+
+.challenge-bar[hidden] {
+  display: none;
+}
+
+.challenge-bar[data-state="done"] {
+  background: linear-gradient(90deg, rgba(92, 242, 160, 0.25), rgba(34, 228, 255, 0.18));
+}
+
+.challenge-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.challenge-bar-icon {
+  font-size: 1.3rem;
+}
+
+.challenge-bar-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.challenge-bar-goal {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.challenge-bar-hint {
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  background: rgba(255, 210, 63, 0.1);
+  border-left: 3px solid var(--sun);
+  border-radius: 6px;
+}
+
+.challenge-bar-hint[hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .challenge-list {
+    grid-template-columns: 1fr;
+  }
+  /* The microphone button gets its own row above the other controls, so nothing runs off the screen. */
+  .canvas-controls {
+    left: 18px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .mic-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    font-size: 0.85rem;
   }
 }

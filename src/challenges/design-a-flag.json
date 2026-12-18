@@ -1,0 +1,48 @@
+{
+  "id": "design-a-flag",
+  "order": 6,
+  "difficulty": 3,
+  "title": "Design a flag",
+  "goal": "Make a flag with stripes and a star on it.",
+  "hint": "Mix two colors with “stripes” (🔳 Patterns) as the amount. Then add a filled star (⭐ Shapes + ✨ Effects) on top. Adding the two colors together puts them in one picture.",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#2a4bd7"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "all": [
+      {
+        "has": "pat_stripes"
+      },
+      {
+        "within": {
+          "type": "shape_fill",
+          "input": "D",
+          "has": "shape_star"
+        }
+      },
+      {
+        "count": {
+          "type": "color_picker",
+          "min": 2
+        }
+      }
+    ]
+  }
+}

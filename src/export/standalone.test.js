@@ -48,12 +48,13 @@ describe("buildStandaloneHtml", () => {
 });
 
 /** Run the exported page's script against a pretend GL so we can watch what it draws. */
-function runPage({ supported = true, width = 400, height = 200, reduced = false } = {}) {
-  document.documentElement.innerHTML = parse(buildStandaloneHtml(MAIN)).documentElement.innerHTML;
+function runPage({ supported = true, width = 400, height = 200, reduced = false, source = MAIN } = {}) {
+  document.documentElement.innerHTML = parse(buildStandaloneHtml(source)).documentElement.innerHTML;
   const canvas = document.getElementById("view");
   canvas.getBoundingClientRect = () => ({ left: 10, top: 20, width, height });
   canvas.setPointerCapture = () => {};
   const mouseCalls = [];
+  const audioCalls = [];
   const calls = { draws: 0, time: [], res: [] };
   const gl = new Proxy(
     {
@@ -61,11 +62,12 @@ function runPage({ supported = true, width = 400, height = 200, reduced = false 
       LINK_STATUS: 2,
       getShaderParameter: () => true,
       getProgramParameter: () => true,
-      getUniformLocation: (_p, name) => name,
+      // Like a real card, a uniform the shader never uses has no location.
+      getUniformLocation: (_p, name) => (name === "iAudio" && !source.includes("iAudio") ? null : name),
       isContextLost: () => false,
       uniform1f: (_n, v) => calls.time.push(v),
       uniform3f: (_n, ...v) => calls.res.push(v),
-      uniform4f: (_n, ...v) => mouseCalls.push(v),
+      uniform4f: (name, ...v) => (name === "iAudio" ? audioCalls : mouseCalls).push(v),
       drawArrays: () => calls.draws++,
     },
     { get: (t, k) => (k in t ? t[k] : () => ({})) }
@@ -85,7 +87,7 @@ function runPage({ supported = true, width = 400, height = 200, reduced = false 
   vi.stubGlobal("devicePixelRatio", 1);
   new Function([...document.querySelectorAll("script")].find((s) => !s.type).textContent)();
   const frame = (t) => frames.splice(0).forEach((f) => f.cb(t));
-  return { canvas, mouseCalls, calls, frame, frames };
+  return { canvas, mouseCalls, audioCalls, calls, frame, frames };
 }
 
 const pointer = (type, init) => {
@@ -150,5 +152,44 @@ describe("exported page behaviour", () => {
       expect(page.mouseCalls.at(-1), type).toEqual([reference.x, reference.y, reference.z, reference.w]);
     }
     expect(reference.z).toBeLessThan(0); // released at the end
+  });
+});
+
+const SOUND = `void mainImage(out vec4 c, in vec2 p) { c = vec4(vec3(iAudio.y), 1.0); }`;
+
+describe("sound in exported pages", () => {
+  it("declares iAudio and shows the microphone button only for shaders that use sound", () => {
+    const withSound = parse(buildStandaloneHtml(SOUND));
+    expect(dataOf(withSound).audio).toBe(true);
+    expect(dataOf(withSound).fragment).toContain("uniform vec4 iAudio;");
+    expect(withSound.getElementById("mic")).not.toBeNull();
+    const quiet = parse(buildStandaloneHtml(MAIN));
+    expect(dataOf(quiet).audio).toBe(false);
+    expect(dataOf(quiet).fragment).not.toContain("iAudio");
+  });
+
+  it("plays a demo beat until the microphone is turned on, and never asks by itself", () => {
+    const getUserMedia = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+    vi.stubGlobal("AudioContext", class {});
+    const page = runPage({ source: SOUND });
+    expect(document.getElementById("mic").hidden).toBe(false);
+    page.frame(0);
+    page.frame(100);
+    expect(page.audioCalls.length).toBeGreaterThan(0);
+    for (const v of page.audioCalls.flat()) {
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+    expect(getUserMedia).not.toHaveBeenCalled();
+    document.getElementById("mic").click();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not touch audio at all for shaders without sound blocks", () => {
+    const page = runPage();
+    page.frame(0);
+    expect(page.audioCalls).toHaveLength(0);
+    expect(document.getElementById("mic").hidden).toBe(true);
   });
 });

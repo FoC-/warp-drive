@@ -12,6 +12,14 @@ uniform vec4 iMouse;
 out vec4 fragColor;
 `;
 
+/**
+ * Declared only when the program reads it (sound blocks, or raw code that mentions it). It goes on the same
+ * line as `out vec4 fragColor;` so the line count of the header, and with it every error line number, never changes.
+ */
+const AUDIO_DECLARATION = " uniform vec4 iAudio; // loudness, bass, middle, treble (0..1)";
+const READS_AUDIO = /\biAudio\b/;
+const DECLARES_AUDIO = /\buniform\s+(?:\w+\s+)*vec4\s+iAudio\b/;
+
 const FOOTER = `
 void main() {
   mainImage(fragColor, gl_FragCoord.xy);
@@ -28,11 +36,15 @@ export const USER_CODE_LINE_OFFSET = HEADER.split("\n").length;
  * Wrap Shadertoy-style code into a full WebGL2 fragment shader.
  *
  * @param {string} mainImageSource Code defining
- *   `void mainImage(out vec4 fragColor, in vec2 fragCoord)` (plus any helpers).
+ *   `void mainImage(out vec4 fragColor, in vec2 fragCoord)` (plus any helpers). It may read `iAudio`
+ *   (vec4: loudness, bass, middle, treble); that uniform is declared for it when it does.
  * @returns {string} Complete `#version 300 es` fragment shader source.
  */
 export function buildFragmentSource(mainImageSource) {
-  return `${HEADER}\n${mainImageSource.trim()}\n${FOOTER}`;
+  const source = mainImageSource.trim();
+  const audio = READS_AUDIO.test(source) && !DECLARES_AUDIO.test(source);
+  const header = audio ? HEADER.replace("out vec4 fragColor;", `out vec4 fragColor;${AUDIO_DECLARATION}`) : HEADER;
+  return `${header}\n${source}\n${FOOTER}`;
 }
 
 /**

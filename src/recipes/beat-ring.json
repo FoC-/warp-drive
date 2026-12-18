@@ -1,0 +1,90 @@
+{
+  "title": "Beat ring",
+  "summary": "bass + ring = a ring that thumps",
+  "explain": "The ring's size grows with the bass block. Turn on the microphone (🎤 on the picture) and play some music, or watch the demo beat.",
+  "order": 20,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "shape_glow",
+          "inputs": {
+            "D": {
+              "block": {
+                "type": "shape_ring",
+                "inputs": {
+                  "R": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.25
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "in_bass"
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.35
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "T": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.03
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "C": {
+              "block": {
+                "type": "color_picker",
+                "fields": {
+                  "COLOUR": "#22e4ff"
+                }
+              }
+            },
+            "S": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.08
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

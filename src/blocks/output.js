@@ -20,10 +20,13 @@ export const output = {
   ],
   generators: {
     out_final: (block, ctx) => {
-      const steps = ctx.statements(block, "STEPS");
+      const steps = ctx.statementEntries(block, "STEPS");
       const c = ctx.input(block, "COLOR");
       const code = c.type === VEC4 ? c.code : `vec4(${coerce(c.code, c.type, VEC3)}, 1.0)`;
-      return { code: [...steps, `fragColor = ${code};`].join("\n  "), type: STATEMENT };
+      // Source map: every line says which block wrote it (a "set" step, or this block for the colour line).
+      const lines = [...steps, { code: `fragColor = ${code};`, owner: block.id }];
+      const owners = lines.flatMap((l) => l.code.split("\n").map(() => l.owner ?? null));
+      return { code: lines.map((l) => l.code).join("\n  "), type: STATEMENT, owners };
     },
   },
   category: {

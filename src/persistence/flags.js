@@ -4,6 +4,8 @@ export const FLAG_KEYS = Object.freeze({
   hintsSeen: "warp-drive:hints-seen:v1",
   checklist: "warp-drive:checklist:v1",
   explain: "warp-drive:explain:v1",
+  challenges: "warp-drive:challenges:v1",
+  currentProject: "warp-drive:current-project:v1",
 });
 
 /**

@@ -56,6 +56,12 @@
           <button id="projects" class="btn" title="Save your work with a name, and open it again later">
             <span class="ico" aria-hidden="true">📁</span><span class="label">Projects</span>
           </button>
+          <button id="save-project" class="btn" title="Save your blocks as a project (asks for a name the first time)">
+            <span class="ico" aria-hidden="true">💾</span><span class="label">Save</span>
+          </button>
+          <button id="challenges" class="btn" title="Challenges: little missions to try, with hints">
+            <span class="ico" aria-hidden="true">🎯</span><span class="label">Challenges</span>
+          </button>
           <button id="export-page" class="btn" title="Download your shader as one web page that works without internet">
             <span class="ico" aria-hidden="true">📄</span><span class="label">Export page</span>
           </button>
@@ -111,6 +117,7 @@
           </ol>
           <button data-hint-close class="btn btn-quiet" aria-label="Hide these hints">✕</button>
         </div>
+        <div id="challenge-bar" class="challenge-bar" role="region" aria-label="Current challenge" hidden></div>
         <div class="blockly-wrap">
           <div id="blockly-root" class="blockly-root"></div>
           <aside id="checklist" class="checklist" aria-label="First flight checklist" hidden>
@@ -146,6 +153,17 @@
             <button data-rec-stop class="btn" type="button">Stop</button>
           </div>
           <div class="canvas-controls">
+            <button
+              id="mic"
+              class="mic-btn"
+              type="button"
+              aria-pressed="false"
+              hidden
+              title="Use your microphone to move the picture. Your sound never leaves this device. It is never saved or recorded."
+            >
+              <span aria-hidden="true">🎤</span> <span data-mic-label>Turn on microphone</span>
+              <span class="mic-tag" data-mic-tag>demo beat</span>
+            </button>
             <button id="photo" class="icon-btn" aria-label="Take a photo" title="Take a photo (saves a PNG)">📷</button>
             <button
               id="record"
@@ -217,17 +235,31 @@
         <button data-projects-close class="btn btn-quiet" type="button" aria-label="Close My projects">✕</button>
       </header>
       <div class="projects-actions">
-        <button data-projects-save class="btn btn-primary" type="button">
-          <span aria-hidden="true">💾</span> Save as…
+        <button data-projects-save class="btn btn-primary" type="button" disabled>
+          <span aria-hidden="true">💾</span> Save
         </button>
+        <button data-projects-save-as class="btn" type="button"><span aria-hidden="true">💾</span> Save as…</button>
         <button data-projects-import class="btn" type="button"><span aria-hidden="true">📥</span> Import file…</button>
         <input data-projects-file type="file" accept=".json,application/json" hidden />
       </div>
+      <p data-projects-current class="projects-current" aria-live="polite"></p>
       <p data-projects-message class="projects-message" role="status" aria-live="polite"></p>
       <ul class="projects-list" data-projects-list aria-label="Saved projects"></ul>
       <p class="projects-empty" data-projects-empty hidden>
         Nothing saved yet. Press “Save as…” to keep what you have built, with a name you pick.
       </p>
+    </dialog>
+    <dialog id="challenges-dialog" class="challenges-dialog" aria-labelledby="challenges-title">
+      <header class="projects-head">
+        <h2 id="challenges-title">🎯 Challenges</h2>
+        <button data-challenges-close class="btn btn-quiet" type="button" aria-label="Close Challenges">✕</button>
+      </header>
+      <p class="challenges-intro">
+        Little missions with a starting picture. Finish one, then try the next. Starting one replaces your blocks, so
+        save yours first with 📁 Projects if you want to keep them.
+      </p>
+      <p class="challenges-progress" data-challenges-progress role="status" aria-live="polite"></p>
+      <ul class="challenge-list" data-challenges-list aria-label="Challenges"></ul>
     </dialog>
     <dialog id="prompt-dialog" class="prompt-dialog" aria-labelledby="prompt-title">
       <form method="dialog">

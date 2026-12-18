@@ -1,0 +1,137 @@
+{
+  "id": "mirror-world",
+  "order": 8,
+  "difficulty": 3,
+  "title": "Mirror world",
+  "goal": "Use a mirror or kaleidoscope so the star shows up more than once.",
+  "hint": "Plug a “mirror” or “kaleidoscope” block (🌀 Bend space) into the position socket of the “move” block that sits under the star. Now the star shows up on every side!",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_gradient",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#060818"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#1b1060"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "shape_fill",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_star",
+                            "inputs": {
+                              "P": {
+                                "block": {
+                                  "type": "tf_translate",
+                                  "inputs": {
+                                    "X": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.35
+                                        }
+                                      }
+                                    },
+                                    "Y": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.15
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "R": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.2
+                                  }
+                                }
+                              },
+                              "N": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 5
+                                  }
+                                }
+                              },
+                              "I": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.45
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#ff3df2"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.02
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "within": {
+      "type": "tf_translate",
+      "input": "P",
+      "has": ["tf_mirror", "tf_kaleidoscope"]
+    }
+  }
+}

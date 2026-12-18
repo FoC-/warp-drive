@@ -21,6 +21,7 @@ export class NullRenderer {
     return 1;
   }
   setQuality() {}
+  setAudioSource() {}
   setFragmentSource() {
     return { ok: true };
   }

@@ -15,7 +15,7 @@ export const categories = {
   Inputs: {
     title: "Sensors",
     emoji: "👁",
-    blurb: "Ask the shader where the pixel is, what time it is, or where your mouse is.",
+    blurb: "Ask the shader where the pixel is, what time it is, where your mouse is, or how loud the room is.",
   },
   Values: { title: "Numbers", emoji: "🔢", blurb: "Plain numbers, and little bundles of numbers called vectors." },
   Names: { title: "Memory", emoji: "🧠", blurb: "Give a value a name so you can use it again later." },
@@ -93,6 +93,31 @@ export const blocks = {
     what: "1 while you hold the mouse button (or touch the picture), otherwise 0.",
     example: "Multiply a size by it so something only appears while you press.",
     goesWith: ["math_op", "math_mix", "in_mouse"],
+  },
+
+  in_sound: {
+    name: "Sound loudness",
+    what: "How loud it is right now, from 0 (quiet) to 1 (loud). Turn on the 🎤 button on the picture to use your microphone; until then a pretend demo beat plays.",
+    example: "Plug it into a circle's radius and the circle swells with every sound.",
+    goesWith: ["shape_circle", "math_op", "in_bass"],
+  },
+  in_bass: {
+    name: "Bass (low sounds)",
+    what: "How strong the deep sounds are, like drums and a rumbling floor: 0 to 1. Works with the microphone or the demo beat.",
+    example: "Multiply it by a number and add it to a ring's radius so the ring thumps with the beat.",
+    goesWith: ["shape_ring", "math_op", "in_sound"],
+  },
+  in_mid: {
+    name: "Middle (voices)",
+    what: "How strong the middle sounds are, like voices and guitars: 0 to 1. Works with the microphone or the demo beat.",
+    example: "Plug it into a palette's t to change colors when somebody talks.",
+    goesWith: ["color_palette", "tf_rotate", "in_treble"],
+  },
+  in_treble: {
+    name: "Treble (high sounds)",
+    what: "How strong the high sounds are, like whistles and hi-hats: 0 to 1. Works with the microphone or the demo beat.",
+    example: "Use it for sparkles: make a small dot grow whenever you whistle.",
+    goesWith: ["shape_circle", "math_op", "in_mid"],
   },
 
   // --- Numbers ---
@@ -651,6 +676,21 @@ export const glossary = [
       "Bundles of 2, 3 or 4 numbers. A vec2 is a point, a vec3 is often a color (red, green, blue), a vec4 adds see-through-ness.",
   },
   {
+    term: "iAudio",
+    meaning:
+      "The shader's ears: four numbers (loudness, bass, middle, treble) between 0 and 1. The microphone measures how strong each pitch is. Nothing is recorded: your sound never leaves this device and is never saved.",
+  },
+  {
+    term: "demo beat",
+    meaning:
+      "A pretend song that plays while the microphone is off, so sound blocks still move. Press 🎤 on the picture to use real sound instead.",
+  },
+  {
+    term: "challenge",
+    meaning:
+      "A little mission with a starting picture and a goal. The app checks your blocks as you build, and cheers when you get there.",
+  },
+  {
     term: "raw GLSL",
     meaning:
       "GLSL is the language graphics cards speak. The blocks write it for you; the Code button shows it, and Lab blocks let you type your own.",
@@ -676,7 +716,10 @@ export const tips = [
   "No ⏺ button? Your browser can't record videos of the picture (try a recent Chrome, Edge or Firefox). Photos and Export page still work. With Data Saver on, recording is switched off too.",
   "📄 Export page downloads one web page with your shader inside. Double-click it to play, even with no internet, or send it to a friend. Space pauses it.",
   "📁 Projects keeps named saves in this browser, with pictures. Download a project to move it to another computer, and Import to bring it back. Clearing your browser data erases saves, so download the ones you love.",
-  "Autosave still remembers your last session; Projects are the saves you name yourself.",
+  "Autosave still remembers your last session; Projects are the saves you name yourself. 💾 Save writes over the project you are working on, and “Save as…” makes a new one.",
+  "🎯 Challenges are little missions with hints. Pick one from the top bar or the Challenges tab here.",
+  "Sound blocks (🔭 Sensors) show a 🎤 button on the picture. Nothing asks for your microphone until you press it, your sound never leaves this device, and nothing is ever recorded or saved. Without it you see a pretend “demo beat”.",
+  "Red outline on a block? The picture could not be drawn, and the glowing block is the one to check. “Details” under the picture shows the technical message.",
 ];
 
 /** First-run checklist. `id`s are matched in ui/checklist.js. */
@@ -708,6 +751,7 @@ export const exampleBlurbs = {
   "retro-tv": "Chunky pixels and scanlines, like an old TV.",
   "flag-designer": "A waving flag with stripes and stars to redesign.",
   "neon-city": "Race over a neon grid toward a city and a setting sun.",
+  "sound-pulse": "A ring that thumps with the beat. Turn on the microphone, or watch the demo beat.",
 };
 
 /** Ids of the examples offered in the Welcome dialog. */

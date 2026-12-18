@@ -1,4 +1,4 @@
-import { blockCard, blocksView, glossaryView, recipesView, startView } from "./help-views.js";
+import { blockCard, blocksView, challengesView, glossaryView, recipesView, startView } from "./help-views.js";
 import { h, listen } from "./dom.js";
 
 /** @type {{ id: string, label: string }[]} */
@@ -7,11 +7,15 @@ export const HELP_TABS = [
   { id: "blocks", label: "Blocks" },
   { id: "words", label: "Shader words" },
   { id: "recipes", label: "Recipes" },
+  { id: "challenges", label: "Challenges" },
 ];
+
+/** Tabs whose content can change while the drawer is closed (progress), so they are rebuilt each time. */
+const FRESH_TABS = new Set(["challenges"]);
 
 /**
  * The help drawer: a slide-over `role="dialog"` (not modal, so you can still click blocks while it is
- * open) with four tabs and an Explain-mode card at the top. Esc closes it; focus moves in on open
+ * open) with five tabs and an Explain-mode card at the top. Esc closes it; focus moves in on open
  * and returns to the button that opened it.
  *
  * Expected markup inside `root`: `[data-help-close]`, `[data-help-explain]` (checkbox),
@@ -23,6 +27,9 @@ export const HELP_TABS = [
  * @param {import("../recipes/index.js").Recipe[]} options.recipes
  * @param {(recipe: import("../recipes/index.js").Recipe) => void} options.onAddRecipe
  * @param {() => void} options.onWelcome
+ * @param {import("../challenges/index.js").Challenge[]} [options.challenges]
+ * @param {Parameters<typeof challengesView>[1]["progress"]} [options.challengeProgress]
+ * @param {(challenge: import("../challenges/index.js").Challenge) => void} [options.onStartChallenge]
  * @param {(on: boolean) => void} [options.onExplainChange]
  * @returns {{
  *   open: (tab?: string) => void, close: () => void, toggle: () => void, isOpen: () => boolean,
@@ -30,7 +37,19 @@ export const HELP_TABS = [
  *   setExplain: (on: boolean) => void, explain: boolean, dispose: () => void
  * }}
  */
-export function createHelpPanel(root, { byCategory, recipes, onAddRecipe, onWelcome, onExplainChange = () => {} }) {
+export function createHelpPanel(
+  root,
+  {
+    byCategory,
+    recipes,
+    onAddRecipe,
+    onWelcome,
+    onExplainChange = () => {},
+    challenges = [],
+    challengeProgress = { isDone: () => false, active: () => null, done: () => [] },
+    onStartChallenge = () => {},
+  }
+) {
   const $ = (selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
   const closeButton = $("[data-help-close]");
   const explainBox = /** @type {HTMLInputElement} */ (root.querySelector("[data-help-explain]"));
@@ -43,6 +62,14 @@ export function createHelpPanel(root, { byCategory, recipes, onAddRecipe, onWelc
     blocks: () => blocksView(byCategory),
     words: () => glossaryView(),
     recipes: () => recipesView(recipes, onAddRecipe),
+    challenges: () =>
+      challengesView(challenges, {
+        progress: challengeProgress,
+        onStart: (challenge) => {
+          close();
+          onStartChallenge(challenge);
+        },
+      }),
   };
   const rendered = new Map();
   let current = "start";
@@ -70,13 +97,15 @@ export function createHelpPanel(root, { byCategory, recipes, onAddRecipe, onWelc
   function showTab(id) {
     if (!views[id]) return;
     current = id;
-    if (!rendered.has(id)) rendered.set(id, views[id]());
+    if (!rendered.has(id) || FRESH_TABS.has(id)) rendered.set(id, views[id]());
     body.replaceChildren(rendered.get(id));
     body.setAttribute("aria-labelledby", `help-tab-${id}`);
     for (const tab of tabs) {
       const on = tab.dataset.tab === id;
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
+      // On a phone the five tabs do not all fit: keep the chosen one in view.
+      if (on) tab.scrollIntoView?.({ inline: "nearest", block: "nearest" });
     }
   }
 

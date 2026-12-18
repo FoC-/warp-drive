@@ -38,6 +38,8 @@ export class Renderer {
   /** The source was set while the context was lost, so it never ran. */
   #sourcePending = false;
   #lost = false;
+  /** Where `iAudio` comes from: `(seconds) => [loudness, bass, middle, treble]`. @type {((t: number) => number[]) | null} */
+  #audioSource = null;
   #mouse = createMouseState();
   #pointer = createPointerTracker(this.#mouse);
   #resizeObserver;
@@ -116,6 +118,7 @@ export class Renderer {
         iTime: gl.getUniformLocation(program, "iTime"),
         iResolution: gl.getUniformLocation(program, "iResolution"),
         iMouse: gl.getUniformLocation(program, "iMouse"),
+        iAudio: gl.getUniformLocation(program, "iAudio"), // null unless the program reads sound
       },
     };
     return { ok: true };
@@ -142,6 +145,15 @@ export class Renderer {
     const result = this.setFragmentSource(buildFragmentSource(mainImageSource));
     // Report errors relative to the user's code, not the template around it.
     return result.ok || this.#lost ? result : { ok: false, error: mapErrorLines(result.error) };
+  }
+
+  /**
+   * Where the `iAudio` uniform (vec4: loudness, bass, middle, treble, 0..1) gets its numbers. It is asked once
+   * per drawn frame, and only for programs that declare the uniform. Without a source the values are 0.
+   * @param {((t: number) => number[]) | null} source gets the shader time in seconds
+   */
+  setAudioSource(source) {
+    this.#audioSource = source;
   }
 
   /** Start rendering (the loop still pauses while paused or while the tab is hidden). */
@@ -344,6 +356,10 @@ export class Renderer {
     const m = this.#mouse;
     centreUntouched(m, width, height);
     gl.uniform4f(cur.uniforms.iMouse, m.x, m.y, m.z, m.w);
+    if (cur.uniforms.iAudio) {
+      const [level = 0, bass = 0, mid = 0, treble = 0] = this.#audioSource?.(this.#elapsed) ?? [];
+      gl.uniform4f(cur.uniforms.iAudio, level, bass, mid, treble);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   }

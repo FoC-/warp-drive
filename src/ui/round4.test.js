@@ -85,8 +85,8 @@ describe("prompt dialog", () => {
 });
 
 const projectsMarkup = `<dialog id="d">
-  <button data-projects-close></button><button data-projects-save></button><button data-projects-import></button>
-  <input data-projects-file type="file"><p data-projects-message></p><ul data-projects-list></ul><p data-projects-empty hidden></p>
+  <button data-projects-close></button><button data-projects-save-as></button><button data-projects-save></button><button data-projects-import></button>
+  <input data-projects-file type="file"><p data-projects-current></p><p data-projects-message></p><ul data-projects-list></ul><p data-projects-empty hidden></p>
 </dialog>${promptMarkup}`;
 
 const state = (v) => ({
@@ -139,7 +139,7 @@ describe("projects dialog", () => {
   it("saves the current blocks under a name, and lists it with accessible buttons", async () => {
     const { api, $, answerPrompt, store } = make();
     api.show();
-    $("[data-projects-save]").click();
+    $("[data-projects-save-as]").click();
     await answerPrompt("Space cat");
     expect(store.list().projects.map((p) => p.name)).toEqual(["Space cat"]);
     const card = $(".project-card");
