@@ -201,6 +201,28 @@ export class Renderer {
     this.#options.onQualityChange?.(scale, { auto });
   }
 
+  /**
+   * Draw the current frame and copy it into a PNG in the same task (a WebGL canvas without
+   * `preserveDrawingBuffer` is only readable right after drawing). The picture has the size of the
+   * drawing buffer, so it follows the quality step and the device pixel ratio.
+   * @returns {Promise<Blob | null>} null if nothing could be drawn or the browser refused
+   */
+  captureFrame() {
+    if (!this.#draw()) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        this.#canvas.toBlob((blob) => resolve(blob), "image/png");
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  /** @returns {HTMLCanvasElement} the canvas this renderer draws on (for recording) */
+  get canvas() {
+    return this.#canvas;
+  }
+
   /** Stop rendering and release all GPU and DOM resources. */
   dispose() {
     this.stop();

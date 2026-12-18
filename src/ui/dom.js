@@ -29,3 +29,16 @@ export function h(tag, props = {}, ...children) {
   for (const child of children) if (child) el.append(child);
   return el;
 }
+
+/** Open a `<dialog>` as a modal (plain non-modal where `showModal` does not exist). @param {HTMLDialogElement} dialog */
+export function openDialog(dialog) {
+  if (dialog.open) return;
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+/** Close a `<dialog>`. @param {HTMLDialogElement} dialog */
+export function closeDialog(dialog) {
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+}

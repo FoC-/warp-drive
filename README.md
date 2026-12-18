@@ -26,17 +26,21 @@ npm run format     # prettier --write (format:check to only verify)
 
 ## Using it
 
-| Control           | What it does                                                                     |
-| ----------------- | -------------------------------------------------------------------------------- |
-| Examples          | Load a ready-made program (replaces your blocks).                                |
-| Randomize         | Tweak numbers, colors and operators of the current program. Undo brings it back. |
-| Undo / Redo       | Step through edits (Ctrl+Z / Ctrl+Y also work).                                  |
-| Tidy              | Line the loose block stacks up neatly.                                           |
-| Share             | Copy a link with the program in the URL hash. Opening it loads the program.      |
-| New / Reset       | Remove all blocks / go back to the starter example.                              |
-| Code              | Show or hide the generated GLSL.                                                 |
-| Pause, Fullscreen | Over the canvas. The animation also pauses while the tab is hidden.              |
-| Quality           | Over the canvas. Cycles the picture sharpness 1x / 0.75x / 0.5x (saved).         |
+| Control           | What it does                                                                      |
+| ----------------- | --------------------------------------------------------------------------------- |
+| Examples          | Load a ready-made program (replaces your blocks).                                 |
+| Randomize         | Tweak numbers, colors and operators of the current program. Undo brings it back.  |
+| Undo / Redo       | Step through edits (Ctrl+Z / Ctrl+Y also work).                                   |
+| Tidy              | Line the loose block stacks up neatly.                                            |
+| Share             | Copy a link with the program in the URL hash. Opening it loads the program.       |
+| New / Reset       | Remove all blocks / go back to the starter example.                               |
+| Code              | Show or hide the generated GLSL.                                                  |
+| Pause, Fullscreen | Over the canvas. The animation also pauses while the tab is hidden.               |
+| Quality           | Over the canvas. Cycles the picture sharpness 1x / 0.75x / 0.5x (saved).          |
+| Photo 📷          | Over the canvas. Downloads the current frame as `warp-drive-YYYYMMDD-HHMMSS.png`. |
+| Record ⏺          | Over the canvas. 3-2-1, then up to 10 s of WebM video; press again to stop.       |
+| Projects          | Named saves in this browser: open, rename, copy, delete, download/import `.json`. |
+| Export page       | One self-contained `.html` file with your shader that runs offline.               |
 
 Click a number to get a slider, click a color swatch to pick any color. Move the pointer over the canvas
 to move `mouse`; holding the button down makes `mouse pressed` 1. A program needs a **final color** block (or a **raw shader** block); with neither, a
@@ -48,6 +52,14 @@ default gradient is shown. Extra final blocks show a warning because only the fi
 - **Help (?)** opens a drawer: Start here, Blocks (what each block does, with "goes with" chips), Shader words, and **Recipes** (small block groups you can add to your workspace).
 - **Explain mode** (in the drawer): click any block, in the workspace or the toolbox, to see its help card. Hovering a block also shows a tooltip.
 - All wording lives in `src/help/content.js`; recipes are JSON files in `src/recipes/` (fragments, never a second Final color); block colours live in `src/blockly/theme.js`.
+
+### Photos, videos, exported pages and projects
+
+- **Photo** draws one frame and reads it in the same task, so it is never blank. The PNG has the size of the drawing buffer (so it follows **Quality** and the device pixel ratio, capped at 2x).
+- **Record** uses `canvas.captureStream` + `MediaRecorder` (WebM VP9 → VP8 → WebM → MP4, whichever the browser supports). If the browser cannot record, the button is hidden (Help says why); with Data Saver on it is disabled. A paused picture is resumed while recording. The recording is dropped if the tab is hidden or the page is closed.
+- **Export page** builds one `.html` with the shader, a small WebGL2 player (`src/export/standalone-runtime.js`, same mouse and size rules as the app, checked by a test), pause with Space or the button, and a friendly message when WebGL2 is missing. It makes no network requests; the only URL is the "Made with Warp Drive" link, which is just a link.
+- **Projects** live in `localStorage` under `warp-drive:projects:v1` (`src/persistence/projects.js`): at most 50 projects, 200,000 characters each and about 2,000,000 in total; a full browser storage gives a friendly message. Thumbnails are drawn on demand (never for programs with raw GLSL). Opening a project is a normal load, so safe boot and autosave work as always; importing runs the same validation as share links, and a project with raw GLSL asks before it is kept or opened.
+- On screens up to 700px wide the toolbox is a strip along the bottom. Crossing that width re-creates the editor with the other layout and carries the blocks, zoom and scroll over; the undo history does not survive that switch.
 
 ### Keyboard shortcuts
 
@@ -154,14 +166,16 @@ src/glsl/                  types.js (type system), names.js (named values), code
 src/renderer/              Renderer (WebGL2 loop, uniforms, context loss), NullRenderer (no WebGL2), program.js (compile/link),
                            mouse.js (iMouse + pointer tracking), quality.js (render scale), timing.js (frame clock, watchdogs)
 src/examples/              one JSON file per example + index.js loader
-src/persistence/           autosave (storage.js, autosave.js), safe boot (boot-guard.js), settings, URL sharing (share.js, codec.js), validation (validate.js)
-src/ui/                    small DOM modules: status bar, notice, code panel, playback, quality, share dialog, shortcuts, ...
+src/persistence/           autosave (storage.js, autosave.js), safe boot (boot-guard.js), settings, URL sharing (share.js, codec.js), validation (validate.js), named projects (projects.js)
+src/capture/               download helper, photo (snapshot.js), video recording (recorder.js)
+src/export/                standalone page builder (standalone.js) and its in-page player (standalone-runtime.js, read as text)
+src/ui/                    small DOM modules (also projects/prompt dialogs, record controls, toast): status bar, notice, code panel, playback, quality, share dialog, shortcuts, ...
 src/util/                  debounce
 ```
 
 Toolbox categories (in order): Sensors, Numbers, Memory, Bend space, Warps, Shapes, Patterns, Math, Motion, Paint, Effects, Launch, Lab. Keep each under about 16 blocks; split a category when it grows. Shapes are distances, **Effects** holds the blocks that paint them (fill, outline, glow) and the colour-to-colour effects, **Patterns** turn a position into a 0..1 number.
 
-On screens up to 700px wide the toolbox becomes one scrolling row along the bottom (decided when the editor starts; resizing across 700px needs a reload).
+On screens up to 700px wide the toolbox becomes one scrolling row along the bottom (it switches live when the window crosses 700px; see `createWorkspace`).
 
 Tests sit next to the code (`*.test.js`). Generators are tested on real headless Blockly workspaces.
 

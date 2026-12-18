@@ -152,7 +152,7 @@
                               "block": {
                                 "type": "val_number",
                                 "fields": {
-                                  "VALUE": 0.06
+                                  "VALUE": 0.12
                                 }
                               }
                             },
@@ -409,7 +409,7 @@
                                       "block": {
                                         "type": "val_number",
                                         "fields": {
-                                          "VALUE": 0.035
+                                          "VALUE": 0.08
                                         }
                                       }
                                     }
@@ -582,7 +582,7 @@
                                           "block": {
                                             "type": "val_number",
                                             "fields": {
-                                              "VALUE": 0.035
+                                              "VALUE": 0.08
                                             }
                                           }
                                         }
@@ -755,7 +755,7 @@
                                               "block": {
                                                 "type": "val_number",
                                                 "fields": {
-                                                  "VALUE": 0.035
+                                                  "VALUE": 0.08
                                                 }
                                               }
                                             }
@@ -928,7 +928,7 @@
                                                   "block": {
                                                     "type": "val_number",
                                                     "fields": {
-                                                      "VALUE": 0.035
+                                                      "VALUE": 0.08
                                                     }
                                                   }
                                                 }

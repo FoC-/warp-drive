@@ -672,6 +672,11 @@ export const tips = [
   "Hold the mouse button on the picture to use the 'mouse pressed' block.",
   "The Code button shows the real GLSL your blocks write. You can copy it into shadertoy.com.",
   "Examples are great to take apart: change one number at a time and see what moves.",
+  "📷 saves a picture of what you see. ⏺ records up to 10 seconds of video (3-2-1, then go!); press it again to stop. Both land in your Downloads folder.",
+  "No ⏺ button? Your browser can't record videos of the picture (try a recent Chrome, Edge or Firefox). Photos and Export page still work. With Data Saver on, recording is switched off too.",
+  "📄 Export page downloads one web page with your shader inside. Double-click it to play, even with no internet, or send it to a friend. Space pauses it.",
+  "📁 Projects keeps named saves in this browser, with pictures. Download a project to move it to another computer, and Import to bring it back. Clearing your browser data erases saves, so download the ones you love.",
+  "Autosave still remembers your last session; Projects are the saves you name yourself.",
 ];
 
 /** First-run checklist. `id`s are matched in ui/checklist.js. */

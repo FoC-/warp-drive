@@ -45,52 +45,93 @@ export function isCompactLayout() {
  * Inject a Blockly workspace and call `onChange` (debounced) whenever the
  * program changes. UI-only events (selection, scrolling, toolbox) are ignored.
  *
+ * The toolbox layout (a column on desktop, a strip along the bottom on phones) follows the screen width
+ * live: when the window crosses the breakpoint, the editor is re-created with the other layout and the
+ * blocks are carried over, along with the zoom and scroll position. Blockly cannot move a toolbox in
+ * place, so this starts a fresh workspace: the undo history does not survive that switch. `editor.workspace`
+ * is then a NEW object; code that holds on to it should listen with `onReinject`.
+ *
  * @param {HTMLElement} container Element to fill with the editor.
  * @param {(workspace: Blockly.WorkspaceSvg) => void} onChange
- * @param {{ debounceMs?: number }} [options]
+ * @param {{ debounceMs?: number, mediaQuery?: MediaQueryList | null }} [options]
+ *   mediaQuery: what decides the layout (defaults to the phone breakpoint); `null` turns live switching off
  * @returns {{
  *   workspace: Blockly.WorkspaceSvg,
  *   loadState: (state: object, options?: { keepUndo?: boolean }) => void,
  *   randomize: (rng?: () => number) => void,
  *   undo: (redo?: boolean) => void,
  *   serialize: () => object,
+ *   onReinject: (callback: (workspace: Blockly.WorkspaceSvg) => void) => () => void,
  *   dispose: () => void
  * }}
  */
-export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) {
+export function createWorkspace(
+  container,
+  onChange,
+  { debounceMs = 150, mediaQuery = globalThis.matchMedia?.(COMPACT_QUERY) ?? null } = {}
+) {
   registerBlocks(Blockly);
-  // Chosen when the editor starts; changing the window across 700px needs a reload.
-  const compact = isCompactLayout();
-  const workspace = Blockly.inject(container, {
-    toolbox: buildToolbox(),
-    horizontalLayout: compact,
-    toolboxPosition: compact ? "end" : "start",
-    theme: cockpitTheme,
-    renderer: "zelos",
-    trashcan: true,
-    grid: { spacing: 24, length: 3, colour: "#1b2145", snap: true },
-    move: { scrollbars: true, drag: true, wheel: true },
-    zoom: { controls: true, wheel: true, startScale: 1 },
-  });
-
-  // The "Names" category lists a `get` block for every name that is set in the workspace right now.
-  workspace.registerToolboxCategoryCallback(NAMES_CATEGORY_KEY, (ws) =>
-    withBlurb("Names", namesFlyout(ws.getBlocksByType("name_set", false).map((b) => b.getFieldValue("NAME"))))
-  );
-
   // Every way the program can change (editing, undo, redo, loading, tidy …) raises a
-  // non-UI Blockly event, so this one listener is the single source of "something changed".
+  // non-UI Blockly event, so one listener per workspace is the single source of "something changed".
   const notify = debounce(() => onChange(workspace), debounceMs);
-  workspace.addChangeListener((event) => {
-    if (event.isUiEvent) return;
-    notify();
-  });
+
+  /** @param {boolean} compact @returns {Blockly.WorkspaceSvg} */
+  function inject(compact) {
+    const ws = Blockly.inject(container, {
+      toolbox: buildToolbox(),
+      horizontalLayout: compact,
+      toolboxPosition: compact ? "end" : "start",
+      theme: cockpitTheme,
+      renderer: "zelos",
+      trashcan: true,
+      grid: { spacing: 24, length: 3, colour: "#1b2145", snap: true },
+      move: { scrollbars: true, drag: true, wheel: true },
+      zoom: { controls: true, wheel: true, startScale: 1 },
+    });
+    // The "Names" category lists a `get` block for every name that is set in the workspace right now.
+    ws.registerToolboxCategoryCallback(NAMES_CATEGORY_KEY, (w) =>
+      withBlurb("Names", namesFlyout(w.getBlocksByType("name_set", false).map((b) => b.getFieldValue("NAME"))))
+    );
+    ws.addChangeListener((event) => {
+      if (event.isUiEvent) return;
+      notify();
+    });
+    return ws;
+  }
+
+  let compact = mediaQuery ? mediaQuery.matches : isCompactLayout();
+  let workspace = inject(compact);
+  /** @type {Set<(workspace: Blockly.WorkspaceSvg) => void>} */
+  const reinjectListeners = new Set();
+
+  /** Re-create the editor with the layout for `nowCompact`, keeping blocks, zoom and scroll. */
+  function relayout(nowCompact) {
+    if (nowCompact === compact) return;
+    const state = Blockly.serialization.workspaces.save(workspace);
+    const { scale, scrollX, scrollY } = workspace;
+    workspace.dispose();
+    container.replaceChildren(); // nothing of the old editor may stay behind
+    compact = nowCompact;
+    workspace = inject(compact);
+    // Listeners attach first, so they also see the load events of the carried-over blocks.
+    for (const callback of reinjectListeners) callback(workspace);
+    Blockly.serialization.workspaces.load(state, workspace, { recordUndo: false });
+    workspace.clearUndo();
+    Blockly.svgResize(workspace);
+    workspace.setScale(scale);
+    workspace.scroll(scrollX, scrollY);
+  }
+
+  const onMediaChange = (event) => relayout(event.matches);
+  mediaQuery?.addEventListener?.("change", onMediaChange);
 
   const resizeObserver = new ResizeObserver(() => Blockly.svgResize(workspace));
   resizeObserver.observe(container);
 
   return {
-    workspace,
+    get workspace() {
+      return workspace;
+    },
     /**
      * Replace the workspace contents with a serialized state (e.g. an example).
      * Throws if the state is too big or deeply nested (see validate.js) or Blockly cannot load it
@@ -119,9 +160,20 @@ export function createWorkspace(container, onChange, { debounceMs = 150 } = {}) 
     },
     /** @returns {object} The current program as a serializable state. */
     serialize: () => Blockly.serialization.workspaces.save(workspace),
+    /**
+     * Run `callback(newWorkspace)` whenever the editor was re-created (see above).
+     * @param {(workspace: Blockly.WorkspaceSvg) => void} callback
+     * @returns {() => void} stop listening
+     */
+    onReinject(callback) {
+      reinjectListeners.add(callback);
+      return () => reinjectListeners.delete(callback);
+    },
     dispose() {
       notify.cancel();
       resizeObserver.disconnect();
+      mediaQuery?.removeEventListener?.("change", onMediaChange);
+      reinjectListeners.clear();
       workspace.dispose();
     },
   };

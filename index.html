@@ -53,6 +53,18 @@
           <button id="share" class="btn" title="Copy a link to this program">
             <span class="ico" aria-hidden="true">🔗</span><span class="label">Share</span>
           </button>
+          <button id="projects" class="btn" title="Save your work with a name, and open it again later">
+            <span class="ico" aria-hidden="true">📁</span><span class="label">Projects</span>
+          </button>
+          <button id="export-page" class="btn" title="Download your shader as one web page that works without internet">
+            <span class="ico" aria-hidden="true">📄</span><span class="label">Export page</span>
+          </button>
+          <button id="photo-menu" class="btn phone-only" title="Save a picture of the shader (PNG)">
+            <span class="ico" aria-hidden="true">📷</span><span class="label">Photo</span>
+          </button>
+          <button id="record-menu" class="btn phone-only" title="Record a short video (up to 10 seconds)">
+            <span class="ico" aria-hidden="true">⏺</span><span class="label">Record</span>
+          </button>
           <span class="divider" aria-hidden="true"></span>
           <button id="new" class="btn btn-quiet btn-danger" title="Remove all blocks">
             <span class="ico" aria-hidden="true">🗑</span><span class="label">New</span>
@@ -127,7 +139,23 @@
             <p>This browser can't run shaders.</p>
             <p>Try Chrome, Edge, Firefox or Safari 15+. You can still build with blocks and see the code.</p>
           </div>
+          <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+          <div id="rec-indicator" class="rec-indicator" role="status" aria-live="off" hidden>
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span data-rec-text>REC 0:00</span>
+            <button data-rec-stop class="btn" type="button">Stop</button>
+          </div>
           <div class="canvas-controls">
+            <button id="photo" class="icon-btn" aria-label="Take a photo" title="Take a photo (saves a PNG)">📷</button>
+            <button
+              id="record"
+              class="icon-btn"
+              aria-label="Record a video"
+              aria-pressed="false"
+              title="Record a short video (up to 10 seconds)"
+            >
+              ⏺
+            </button>
             <button id="playback" class="icon-btn" aria-pressed="false" aria-label="Pause" title="Pause (Space)">
               ⏸
             </button>
@@ -182,6 +210,38 @@
         <button data-share-copy class="btn btn-primary">Copy</button>
         <button data-share-close class="btn">Close</button>
       </div>
+    </dialog>
+    <dialog id="projects-dialog" class="projects-dialog" aria-labelledby="projects-title">
+      <header class="projects-head">
+        <h2 id="projects-title">My projects</h2>
+        <button data-projects-close class="btn btn-quiet" type="button" aria-label="Close My projects">✕</button>
+      </header>
+      <div class="projects-actions">
+        <button data-projects-save class="btn btn-primary" type="button">
+          <span aria-hidden="true">💾</span> Save as…
+        </button>
+        <button data-projects-import class="btn" type="button"><span aria-hidden="true">📥</span> Import file…</button>
+        <input data-projects-file type="file" accept=".json,application/json" hidden />
+      </div>
+      <p data-projects-message class="projects-message" role="status" aria-live="polite"></p>
+      <ul class="projects-list" data-projects-list aria-label="Saved projects"></ul>
+      <p class="projects-empty" data-projects-empty hidden>
+        Nothing saved yet. Press “Save as…” to keep what you have built, with a name you pick.
+      </p>
+    </dialog>
+    <dialog id="prompt-dialog" class="prompt-dialog" aria-labelledby="prompt-title">
+      <form method="dialog">
+        <h2 id="prompt-title" data-prompt-title></h2>
+        <p data-prompt-message></p>
+        <label data-prompt-field class="prompt-field">
+          <span data-prompt-label></span>
+          <input data-prompt-input type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="dialog-buttons">
+          <button type="button" data-prompt-cancel class="btn">Cancel</button>
+          <button type="submit" data-prompt-ok class="btn btn-primary">OK</button>
+        </div>
+      </form>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

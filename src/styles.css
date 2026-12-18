@@ -1277,6 +1277,19 @@ dialog::backdrop {
   display: none;
 }
 
+/* The top bar has many buttons: the secondary ones go icon-only (tooltips say what they do) before it overflows. */
+@media (max-width: 1480px) {
+  .toolbar-overflow .btn .label {
+    display: none;
+  }
+  .toolbar-overflow .btn {
+    padding: 6px 10px;
+  }
+  .examples {
+    max-width: 9em;
+  }
+}
+
 @media (max-width: 1100px) {
   .btn:not(.btn-primary) .label {
     display: none;
@@ -1513,5 +1526,285 @@ dialog::backdrop {
 
   .blocklyToolboxCategory {
     flex: 0 0 auto;
+  }
+}
+
+/* ---------- photo, recording, toast ---------- */
+
+.phone-only {
+  display: none;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  z-index: 6;
+  max-width: min(90%, 460px);
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  color: var(--text);
+  background: rgba(11, 13, 26, 0.9);
+  border: 1px solid var(--ok);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  font-weight: 800;
+  text-align: center;
+  animation: toast-in 0.25s ease-out;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.toast[data-state="error"] {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+.rec-indicator {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 14px;
+  color: #fff;
+  background: rgba(60, 4, 16, 0.82);
+  border: 1px solid var(--error);
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(255, 60, 90, 0.45);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-indicator[hidden] {
+  display: none;
+}
+
+.rec-indicator .btn {
+  min-height: 28px;
+  padding: 2px 12px;
+}
+
+.rec-dot {
+  width: 12px;
+  height: 12px;
+  background: #ff2d4d;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ff2d4d;
+  animation: rec-pulse 1s ease-in-out infinite;
+}
+
+.rec-indicator[data-phase="countdown"] .rec-dot {
+  background: var(--sun);
+  box-shadow: 0 0 10px var(--sun);
+  animation: none;
+}
+
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+#record[aria-pressed="true"] {
+  color: #fff;
+  background: rgba(255, 45, 77, 0.55);
+  border-color: var(--error);
+}
+
+#record[hidden],
+#photo[hidden] {
+  display: none;
+}
+
+/* ---------- my projects ---------- */
+
+.projects-dialog {
+  width: min(760px, 94vw);
+  max-height: 90vh;
+  padding: 18px 22px 22px;
+  overflow: auto;
+}
+
+.projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.projects-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.projects-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+.projects-message {
+  min-height: 1.4em;
+  margin: 6px 0 10px;
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.projects-message[data-state="error"] {
+  color: var(--error);
+}
+
+.projects-empty {
+  padding: 24px 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.projects-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+
+.project-card:hover,
+.project-card:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(34, 228, 255, 0.3);
+}
+
+.project-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 6px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.project-thumb {
+  aspect-ratio: 16 / 9;
+  background-size: cover;
+  background-position: center;
+}
+
+.project-name {
+  padding: 6px 10px 0;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-when {
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.project-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 6px 6px;
+}
+
+.project-action {
+  min-height: 32px;
+  padding: 2px 8px;
+}
+
+.prompt-dialog {
+  width: min(420px, 92vw);
+  padding: 18px 20px;
+}
+
+.prompt-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.prompt-dialog p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.prompt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.prompt-field[hidden] {
+  display: none;
+}
+
+.prompt-field input {
+  min-height: 38px;
+  padding: 6px 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.prompt-field input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.btn-danger-solid {
+  color: #2a0510;
+  background: var(--error);
+  border-color: transparent;
+}
+
+@media (max-width: 700px) {
+  .phone-only {
+    display: inline-flex;
+  }
+  .rec-indicator {
+    top: 12px;
+    left: 12px;
+  }
+  .projects-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }

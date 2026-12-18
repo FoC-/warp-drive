@@ -27,6 +27,13 @@ export class NullRenderer {
   setMainImage() {
     return { ok: true };
   }
+  /** @returns {Promise<null>} there is no picture to capture */
+  captureFrame() {
+    return Promise.resolve(null);
+  }
+  get canvas() {
+    return null;
+  }
   start() {}
   stop() {}
   pause() {}

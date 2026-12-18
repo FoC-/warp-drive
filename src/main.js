@@ -25,6 +25,14 @@ import { createSettings } from "./persistence/settings.js";
 import { buildShareUrl, readShareHash } from "./persistence/share.js";
 import { qualityLabel } from "./renderer/quality.js";
 import { FLAG_KEYS, createFlags } from "./persistence/flags.js";
+import { createToast } from "./ui/toast.js";
+import { createRecordControls } from "./ui/record-controls.js";
+import { createPromptDialog } from "./ui/prompt-dialog.js";
+import { createProjectsDialog } from "./ui/projects-dialog.js";
+import { takePhoto } from "./capture/snapshot.js";
+import { downloadBlob, timestampName } from "./capture/download.js";
+import { buildStandaloneHtml } from "./export/standalone.js";
+import { createProjectStore } from "./persistence/projects.js";
 import { createHelpPanel } from "./ui/help-panel.js";
 import { createWelcomeDialog } from "./ui/welcome.js";
 import { createThumbnails } from "./ui/thumbnails.js";
@@ -50,11 +58,15 @@ const LONG_LINK_CHARS = 8000;
 const RAW_SHARE_WARNING =
   "This shared program contains raw GLSL code. Code like that goes straight to your graphics card, " +
   "and a mistake in it can freeze this page or your computer.\n\nRun it anyway?";
+const RAW_PROJECT_WARNING =
+  "This project contains raw GLSL code. Code like that goes straight to your graphics card, " +
+  "and a mistake in it can freeze this page or your computer.\n\nContinue?";
 const RISKY_RECOVERY_WARNING =
   "This program stopped the page from starting last time and may freeze it again. Open it anyway?";
 
 const status = createStatusBar($("status"));
 const notice = createNotice($("notice"));
+const toast = createToast($("toast"));
 const storage = createStorage();
 const guard = createBootGuard();
 const settings = createSettings();
@@ -101,6 +113,8 @@ renderer.start();
 disposers.push(() => renderer.dispose());
 
 let lastGlsl = null;
+/** Result of the latest compile, so "Export page" does not save a shader that does not run. */
+let lastResult = "ok";
 
 /**
  * THE refresh path: every source of change (editing, undo, redo, randomize, examples, tidy,
@@ -110,6 +124,11 @@ let lastGlsl = null;
  * @returns {"ok" | "shader-error" | "crashed"} "crashed": the blocks could not be turned into code at all
  */
 function compile(workspace) {
+  lastResult = compileNow(workspace);
+  return lastResult;
+}
+
+function compileNow(workspace) {
   let glsl;
   try {
     const program = generateProgram(workspace);
@@ -150,9 +169,18 @@ function compile(workspace) {
 }
 
 const editor = createWorkspace($("blockly-root"), compile);
-const { workspace } = editor;
+/** The editor is re-created when the window crosses the phone breakpoint, so this can change. */
+let workspace = editor.workspace;
 // Handy in the browser console while developing (not included in production builds).
-if (import.meta.env.DEV) globalThis.__warp = { workspace, editor, compile };
+if (import.meta.env.DEV) {
+  globalThis.__warp = {
+    get workspace() {
+      return editor.workspace;
+    },
+    editor,
+    compile,
+  };
+}
 disposers.push(editor.dispose);
 
 const autosave = createAutosave({
@@ -379,6 +407,101 @@ disposers.push(
   ).dispose
 );
 
+// --- photo, video, web page, projects ---
+
+const say = (message) => toast.show(message);
+/** Click handler errors become a message instead of vanishing. */
+const sayError = (message) => (err) => {
+  console.error(message, err);
+  toast.show(message, { error: true });
+};
+
+const photoButtons = [$("photo"), $("photo-menu")];
+const recordButtons = [$("record"), $("record-menu")];
+const exportButtons = [$("export-page")];
+
+if (!renderer.supported) for (const b of photoButtons) b.hidden = true;
+
+for (const button of photoButtons) {
+  disposers.push(
+    bindButton(
+      button,
+      async () => {
+        const result = await takePhoto(renderer);
+        if (result.ok) say("Photo saved 📷");
+        else toast.show(result.error, { error: true });
+      },
+      sayError("The photo didn't work.")
+    ).dispose
+  );
+}
+
+let resumedForRecording = false;
+const recording = createRecordControls({
+  buttons: recordButtons,
+  indicator: $("rec-indicator"),
+  getCanvas: () => renderer.canvas,
+  saveData: globalThis.navigator?.connection?.saveData === true,
+  say: (message, isError) => toast.show(message, { error: isError }),
+  download: downloadBlob,
+  // A paused picture would make an empty video: let it run while recording, then pause again.
+  onStart: () => {
+    if (renderer.paused) {
+      resumedForRecording = true;
+      playback.toggle();
+    }
+  },
+  onEnd: () => {
+    if (resumedForRecording && !renderer.paused) playback.toggle();
+    resumedForRecording = false;
+  },
+});
+if (!renderer.supported) for (const b of recordButtons) b.hidden = true;
+disposers.push(recording.dispose);
+
+for (const button of exportButtons) {
+  disposers.push(
+    bindButton(
+      button,
+      () => {
+        if (lastResult !== "ok") {
+          toast.show("Fix the red error first, then export.", { error: true });
+          return;
+        }
+        const { glsl } = generateProgram(workspace);
+        const html = buildStandaloneHtml(glsl);
+        downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), timestampName("html"));
+        say("Page saved. Double-click the file to play it 🚀");
+      },
+      sayError("The page could not be exported.")
+    ).dispose
+  );
+}
+
+const projectStore = createProjectStore();
+const promptDialog = createPromptDialog($("prompt-dialog"));
+const projectsDialog = createProjectsDialog($("projects-dialog"), {
+  store: projectStore,
+  prompt: promptDialog,
+  getState: () => editor.serialize(),
+  // Opening a project is an ordinary load: it compiles through the same safe-boot path as everything else.
+  onOpen: (project) => {
+    const ok = loadState(project.state);
+    if (ok) {
+      lightspeed.play();
+      pendingNote = `opened “${project.name}”`;
+      compile(workspace);
+    }
+    return ok;
+  },
+  thumbnail: (example) => thumbnails.thumbnail(example),
+  download: downloadBlob,
+  say,
+  confirmRaw: () => confirm(RAW_PROJECT_WARNING),
+});
+disposers.push(promptDialog.dispose, projectsDialog.dispose, toast.dispose);
+disposers.push(bindButton($("projects"), () => projectsDialog.show()).dispose);
+
 // --- onboarding, help and first-run extras ---
 
 const thumbnails = createThumbnails();
@@ -432,7 +555,8 @@ const helpPanel = createHelpPanel($("help-panel"), {
   onExplainChange: (on) => flags.set(FLAG_KEYS.explain, on),
 });
 helpPanel.setExplain(flags.get(FLAG_KEYS.explain, false) === true);
-const explain = attachExplain(workspace, { isOn: () => helpPanel.explain, onBlock: helpPanel.showBlock });
+const explainOptions = { isOn: () => helpPanel.explain, onBlock: helpPanel.showBlock };
+let explain = attachExplain(workspace, explainOptions);
 
 // Tick the checklist from what the user does in the editor (UI events and Randomize are ignored).
 const onWorkspaceEvent = (event) => {
@@ -447,6 +571,18 @@ const onWorkspaceEvent = (event) => {
 };
 workspace.addChangeListener(onWorkspaceEvent);
 
+// The editor is re-created when the window crosses the phone breakpoint (toolbox moves). Point everything
+// that listens to the editor at the new one; the carried-over blocks are a load, not the user's work.
+disposers.push(
+  editor.onReinject((fresh) => {
+    loading = true;
+    workspace = fresh;
+    workspace.addChangeListener(onWorkspaceEvent);
+    explain.dispose();
+    explain = attachExplain(workspace, explainOptions);
+  })
+);
+
 disposers.push(
   thumbnails.dispose,
   checklist.dispose,
@@ -456,7 +592,7 @@ disposers.push(
   welcome.dispose,
   lightspeed.dispose,
   helpPanel.dispose,
-  explain.dispose,
+  () => explain.dispose(),
   () => workspace.removeChangeListener(onWorkspaceEvent),
   bindButton($("help-toggle"), helpPanel.toggle).dispose
 );
