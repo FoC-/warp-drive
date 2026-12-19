@@ -4,7 +4,7 @@ A toy that crosses [Blockly](https://developers.google.com/blockly) (visual bloc
 [Shadertoy](https://www.shadertoy.com) (GPU shaders). Snap blocks together on the left, watch a
 WebGL2 shader run live on the right. Made for playing around with kids.
 
-**Play it online:** <https://foc-.github.io/warp-drive/> (live after the first deploy).
+**Play it online:** <https://foc-.github.io/warp-drive/>
 
 - Blocks compile to GLSL on every change (about 150 ms after you stop editing).
 - Compile errors show under the canvas, and the last working picture keeps running.
