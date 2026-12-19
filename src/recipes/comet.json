@@ -1,0 +1,102 @@
+{
+  "title": "Comet",
+  "summary": "shape + trail = comet",
+  "explain": "A glowing dot on its own just moves. Wrap it in a trail and the picture remembers where it was, so the dot drags a fading tail behind it.",
+  "order": 10,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "fx_trail",
+          "inputs": {
+            "C": {
+              "block": {
+                "type": "shape_glow",
+                "inputs": {
+                  "D": {
+                    "block": {
+                      "type": "shape_circle",
+                      "inputs": {
+                        "R": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.01
+                            }
+                          }
+                        },
+                        "P": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "SUB"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "in_uv"
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "motion_orbit",
+                                  "inputs": {
+                                    "R": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.45
+                                        }
+                                      }
+                                    },
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1.2
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "C": {
+                    "block": {
+                      "type": "color_picker",
+                      "fields": {
+                        "COLOUR": "#ffb347"
+                      }
+                    }
+                  },
+                  "S": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.05
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "F": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.94
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

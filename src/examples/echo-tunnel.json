@@ -1,0 +1,206 @@
+{
+  "name": "Echo tunnel",
+  "order": 32,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "fx_echo",
+                "inputs": {
+                  "C": {
+                    "block": {
+                      "type": "shape_glow",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_star",
+                            "inputs": {
+                              "R": {
+                                "block": {
+                                  "type": "name_get",
+                                  "fields": {
+                                    "NAME": "size"
+                                  }
+                                }
+                              },
+                              "N": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 5
+                                  }
+                                }
+                              },
+                              "I": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.45
+                                  }
+                                }
+                              },
+                              "P": {
+                                "block": {
+                                  "type": "tf_rotate",
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "motion_spin",
+                                        "inputs": {
+                                          "S": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.15
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_palette",
+                            "inputs": {
+                              "T": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "MUL"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_time"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.3
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.05
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "F": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.955
+                      }
+                    }
+                  },
+                  "Z": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 1.03
+                      }
+                    }
+                  },
+                  "T": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.05
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "size"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.1
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "motion_pulse",
+                                  "inputs": {
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1.4
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.05
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

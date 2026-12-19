@@ -1,6 +1,9 @@
 import vertexSource from "../glsl/fullscreen.vert";
 import runtimeSource from "./standalone-runtime.js?raw";
-import { buildFragmentSource } from "../glsl/template.js";
+import { buildFragmentSource, usesFeedback } from "../glsl/template.js";
+
+/** The trails part of the player, cut out of pages that never read the previous frame. */
+const FEEDBACK_BLOCK = /[ \t]*\/\* feedback:begin \*\/[\s\S]*?\/\* feedback:end \*\/\n?/;
 
 /** Where the credit link in every exported page points. */
 export const CREDIT_URL = "https://github.com/FoC-/warp-drive";
@@ -42,13 +45,17 @@ const STYLE = `
  * The shader comes from the same template (`buildFragmentSource`) and the same full-screen vertex shader
  * as the app, so the page draws exactly what the preview draws.
  *
+ * Shaders that read `iPrev` (trail blocks) get the ping-pong player code too; all others get a page without it.
+ *
  * @param {string} mainImageSource GLSL defining `mainImage` (plus helpers), as shown in the Code panel
  * @param {{ title?: string }} [options]
  * @returns {string} complete HTML document
  */
 export function buildStandaloneHtml(mainImageSource, { title = "My Warp Drive shader" } = {}) {
   const audio = /\biAudio\b/.test(mainImageSource);
-  const data = scriptJson({ vertex: vertexSource, fragment: buildFragmentSource(mainImageSource), audio });
+  const feedback = usesFeedback(mainImageSource);
+  const runtime = feedback ? runtimeSource : runtimeSource.replace(FEEDBACK_BLOCK, "");
+  const data = scriptJson({ vertex: vertexSource, fragment: buildFragmentSource(mainImageSource), audio, feedback });
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -65,7 +72,7 @@ export function buildStandaloneHtml(mainImageSource, { title = "My Warp Drive sh
 <a id="credit" href="${CREDIT_URL}" target="_blank" rel="noopener noreferrer">Made with Warp Drive</a>
 <script type="application/json" id="warp-data">${data}</script>
 <script>
-${runtimeSource}
+${runtime}
 </script>
 </body>
 </html>

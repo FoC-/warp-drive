@@ -1,0 +1,366 @@
+{
+  "name": "Orbit trails",
+  "order": 31,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "fx_trail",
+                "inputs": {
+                  "C": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "ADD"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "ADD"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "color_gradient",
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "color_picker",
+                                              "fields": {
+                                                "COLOUR": "#03030c"
+                                              }
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "color_picker",
+                                              "fields": {
+                                                "COLOUR": "#0b0820"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "name_get",
+                                        "fields": {
+                                          "NAME": "outer"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "name_get",
+                                  "fields": {
+                                    "NAME": "middle"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "name_get",
+                            "fields": {
+                              "NAME": "inner"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "F": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.975
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "outer"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "shape_glow",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_circle",
+                            "inputs": {
+                              "R": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.01
+                                  }
+                                }
+                              },
+                              "P": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "SUB"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_uv"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "motion_orbit",
+                                        "inputs": {
+                                          "R": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.62
+                                              }
+                                            }
+                                          },
+                                          "S": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.8
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#ff5d8f"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.05
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "middle"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "shape_glow",
+                          "inputs": {
+                            "D": {
+                              "block": {
+                                "type": "shape_circle",
+                                "inputs": {
+                                  "R": {
+                                    "block": {
+                                      "type": "val_number",
+                                      "fields": {
+                                        "VALUE": 0.01
+                                      }
+                                    }
+                                  },
+                                  "P": {
+                                    "block": {
+                                      "type": "math_op",
+                                      "fields": {
+                                        "OP": "SUB"
+                                      },
+                                      "inputs": {
+                                        "A": {
+                                          "block": {
+                                            "type": "in_uv"
+                                          }
+                                        },
+                                        "B": {
+                                          "block": {
+                                            "type": "motion_orbit",
+                                            "inputs": {
+                                              "R": {
+                                                "block": {
+                                                  "type": "val_number",
+                                                  "fields": {
+                                                    "VALUE": 0.4
+                                                  }
+                                                }
+                                              },
+                                              "S": {
+                                                "block": {
+                                                  "type": "val_number",
+                                                  "fields": {
+                                                    "VALUE": -1.3
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "C": {
+                              "block": {
+                                "type": "color_picker",
+                                "fields": {
+                                  "COLOUR": "#5df2ff"
+                                }
+                              }
+                            },
+                            "S": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 0.05
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "name_set",
+                        "fields": {
+                          "NAME": "inner"
+                        },
+                        "inputs": {
+                          "VALUE": {
+                            "block": {
+                              "type": "shape_glow",
+                              "inputs": {
+                                "D": {
+                                  "block": {
+                                    "type": "shape_circle",
+                                    "inputs": {
+                                      "R": {
+                                        "block": {
+                                          "type": "val_number",
+                                          "fields": {
+                                            "VALUE": 0.01
+                                          }
+                                        }
+                                      },
+                                      "P": {
+                                        "block": {
+                                          "type": "math_op",
+                                          "fields": {
+                                            "OP": "SUB"
+                                          },
+                                          "inputs": {
+                                            "A": {
+                                              "block": {
+                                                "type": "in_uv"
+                                              }
+                                            },
+                                            "B": {
+                                              "block": {
+                                                "type": "motion_orbit",
+                                                "inputs": {
+                                                  "R": {
+                                                    "block": {
+                                                      "type": "val_number",
+                                                      "fields": {
+                                                        "VALUE": 0.2
+                                                      }
+                                                    }
+                                                  },
+                                                  "S": {
+                                                    "block": {
+                                                      "type": "val_number",
+                                                      "fields": {
+                                                        "VALUE": 2.2
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "C": {
+                                  "block": {
+                                    "type": "color_picker",
+                                    "fields": {
+                                      "COLOUR": "#ffe45d"
+                                    }
+                                  }
+                                },
+                                "S": {
+                                  "block": {
+                                    "type": "val_number",
+                                    "fields": {
+                                      "VALUE": 0.05
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

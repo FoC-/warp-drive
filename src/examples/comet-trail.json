@@ -1,0 +1,140 @@
+{
+  "name": "Comet (move mouse)",
+  "order": 29,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "fx_trail",
+                "inputs": {
+                  "C": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_gradient",
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#02030a"
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#0a0a22"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "shape_glow",
+                            "inputs": {
+                              "D": {
+                                "block": {
+                                  "type": "shape_circle",
+                                  "inputs": {
+                                    "R": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.01
+                                        }
+                                      }
+                                    },
+                                    "P": {
+                                      "block": {
+                                        "type": "math_op",
+                                        "fields": {
+                                          "OP": "SUB"
+                                        },
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "in_uv"
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "name_get",
+                                              "fields": {
+                                                "NAME": "comet"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "C": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#ffd23f"
+                                  }
+                                }
+                              },
+                              "S": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.1
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "F": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.965
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "comet"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "in_mouse"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

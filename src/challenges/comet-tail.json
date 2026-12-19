@@ -1,0 +1,143 @@
+{
+  "id": "comet-tail",
+  "order": 9,
+  "difficulty": 2,
+  "title": "Comet tail",
+  "goal": "Make the moving dot leave a glowing tail behind it.",
+  "hint": "Open ✨ Effects and find a block that remembers the last picture. Put it right under Final color, with the glowing dot inside it. Make its fade bigger for a longer tail.",
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "ADD"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "color_gradient",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#03030c"
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#0b0820"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "shape_glow",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_circle",
+                            "inputs": {
+                              "R": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.01
+                                  }
+                                }
+                              },
+                              "P": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "SUB"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_uv"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "motion_orbit",
+                                        "inputs": {
+                                          "R": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.45
+                                              }
+                                            }
+                                          },
+                                          "S": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 1.3
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#ffd23f"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.06
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "check": {
+    "all": [
+      {
+        "within": {
+          "type": "out_final",
+          "input": "COLOR",
+          "has": ["fx_trail", "fx_echo", "fx_blur_trail"]
+        }
+      },
+      {
+        "glsl": "\\biTime\\b|\\biMouse\\b"
+      }
+    ]
+  }
+}

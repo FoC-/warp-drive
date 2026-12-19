@@ -1,0 +1,122 @@
+{
+  "title": "Glow painter",
+  "summary": "mouse + circle + trail = glow painter",
+  "explain": "A glow that follows your mouse, brighter while you hold the button, inside a slow trail: you are painting with light.",
+  "order": 11,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "fx_trail",
+          "inputs": {
+            "C": {
+              "block": {
+                "type": "math_op",
+                "fields": {
+                  "OP": "MUL"
+                },
+                "inputs": {
+                  "A": {
+                    "block": {
+                      "type": "shape_glow",
+                      "inputs": {
+                        "D": {
+                          "block": {
+                            "type": "shape_circle",
+                            "inputs": {
+                              "R": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.01
+                                  }
+                                }
+                              },
+                              "P": {
+                                "block": {
+                                  "type": "math_op",
+                                  "fields": {
+                                    "OP": "SUB"
+                                  },
+                                  "inputs": {
+                                    "A": {
+                                      "block": {
+                                        "type": "in_uv"
+                                      }
+                                    },
+                                    "B": {
+                                      "block": {
+                                        "type": "in_mouse"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "C": {
+                          "block": {
+                            "type": "color_picker",
+                            "fields": {
+                              "COLOUR": "#7df9ff"
+                            }
+                          }
+                        },
+                        "S": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.04
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B": {
+                    "block": {
+                      "type": "math_mix",
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.2
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 1
+                            }
+                          }
+                        },
+                        "T": {
+                          "block": {
+                            "type": "in_mouse_down"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "F": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.985
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

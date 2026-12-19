@@ -47,7 +47,8 @@ export function cleanExpression(text) {
 /**
  * Escape hatches for pasting Shadertoy code. Errors in these blocks are
  * reported in the status strip (with line numbers relative to the user's code) and the block is highlighted.
- * Raw code may also read `iAudio` (vec4: loudness, bass, middle, treble) like the sound blocks do.
+ * Raw code may also read `iAudio` (vec4: loudness, bass, middle, treble) like the sound blocks do, and `iPrev` (the
+ * previous frame, a sampler2D) and `iTimeDelta` like the trail blocks do.
  * @type {import("./def.js").BlockModule}
  */
 export const advanced = {
@@ -75,6 +76,7 @@ export const advanced = {
       const text = cleanExpression(block.getFieldValue("EXPR"));
       ctx.claim(block, text);
       if (/\biAudio\b/.test(text)) ctx.useUniform("iAudio");
+      if (/\biPrev\b/.test(text)) ctx.useUniform("iPrev"); // the previous frame (trails): needs the feedback renderer
       return typed(`(${text})`, VEC3);
     },
     raw_glsl_shader: (block) => ({ code: String(block.getFieldValue("CODE") ?? ""), type: SHADER }),

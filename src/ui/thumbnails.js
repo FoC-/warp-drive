@@ -1,6 +1,7 @@
 import * as Blockly from "blockly/core";
 import vertexSource from "../glsl/fullscreen.vert";
-import { buildFragmentSource } from "../glsl/template.js";
+import { buildFragmentSource, usesFeedback } from "../glsl/template.js";
+import { FeedbackBuffers, warmupPlan } from "../renderer/feedback.js";
 import { createProgram } from "../renderer/program.js";
 import { centreUntouched, createMouseState } from "../renderer/mouse.js";
 import { generateGlsl } from "../blockly/generator.js";
@@ -23,7 +24,9 @@ export function glslForExample(example) {
 
 /**
  * Renders tiny preview pictures of examples on a throw-away offscreen canvas, one frame at
- * t = THUMBNAIL_TIME. Results are cached in memory as data URLs. If WebGL is missing or a shader
+ * t = THUMBNAIL_TIME. A program that reads the previous frame (trails) is first warmed up: 40 simulated frames
+ * at 1/60 s, ending at THUMBNAIL_TIME, with a mouse sweeping across the picture with its button held (see
+ * `warmupPlan`), so the picture shows a trail instead of a single frame. Results are cached in memory as data URLs. If WebGL is missing or a shader
  * fails, `thumbnail()` resolves to `null` and the caller shows a gradient instead. Never throws.
  *
  * @param {{ createCanvas?: () => HTMLCanvasElement, toGlsl?: (example: any) => string }} [options]
@@ -38,6 +41,8 @@ export function createThumbnails({
   /** @type {WebGL2RenderingContext | null | undefined} */
   let gl;
   let canvas;
+  /** @type {FeedbackBuffers | null} */
+  let buffers = null;
   let queue = Promise.resolve();
 
   function context() {
@@ -56,7 +61,8 @@ export function createThumbnails({
   function draw(example) {
     const g = context();
     if (!g) return null;
-    const program = createProgram(g, vertexSource, buildFragmentSource(toGlsl(example)));
+    const fragment = buildFragmentSource(toGlsl(example));
+    const program = createProgram(g, vertexSource, fragment);
     if (!program.ok) return null;
     try {
       const vao = g.createVertexArray();
@@ -64,12 +70,33 @@ export function createThumbnails({
       g.viewport(0, 0, WIDTH, HEIGHT);
       g.useProgram(program.program);
       const at = (name) => g.getUniformLocation(program.program, name);
-      const mouse = createMouseState();
-      centreUntouched(mouse, WIDTH, HEIGHT);
-      g.uniform1f(at("iTime"), THUMBNAIL_TIME);
-      g.uniform3f(at("iResolution"), WIDTH, HEIGHT, 1);
-      g.uniform4f(at("iMouse"), mouse.x, mouse.y, mouse.z, mouse.w);
-      g.drawArrays(g.TRIANGLES, 0, 3);
+      /** One frame of the program at `time`. @param {{ x: number, y: number, z: number, w: number }} mouse */
+      const drawFrame = (time, mouse, delta = 0, bias = 0) => {
+        g.useProgram(program.program);
+        g.uniform1f(at("iTime"), time);
+        g.uniform3f(at("iResolution"), WIDTH, HEIGHT, 1);
+        g.uniform4f(at("iMouse"), mouse.x, mouse.y, mouse.z, mouse.w);
+        const timeDelta = at("iTimeDelta");
+        if (timeDelta) g.uniform1f(timeDelta, delta);
+        const prev = at("iPrev");
+        if (prev) g.uniform1i(prev, 0);
+        const prevBias = at("iPrevBias");
+        if (prevBias) g.uniform1f(prevBias, bias);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+      };
+      if (usesFeedback(fragment)) {
+        buffers ??= new FeedbackBuffers(g);
+        buffers.invalidate(); // nothing of the previous example may show
+        buffers.ensure(WIDTH, HEIGHT);
+        for (const f of warmupPlan({ endTime: THUMBNAIL_TIME, width: WIDTH, height: HEIGHT })) {
+          buffers.step(() => drawFrame(f.time, f.mouse, f.delta, buffers.bias));
+        }
+        buffers.present();
+      } else {
+        const mouse = createMouseState();
+        centreUntouched(mouse, WIDTH, HEIGHT);
+        drawFrame(THUMBNAIL_TIME, mouse);
+      }
       const url = canvas.toDataURL("image/png");
       g.deleteVertexArray(vao);
       return url;
@@ -105,6 +132,8 @@ export function createThumbnails({
       return result;
     },
     dispose() {
+      buffers?.dispose();
+      buffers = null;
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
       gl = null;
       cache.clear();

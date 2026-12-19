@@ -40,7 +40,7 @@ describe("challenge cards", () => {
 });
 
 describe("challenges dialog", () => {
-  it("lists all eight missions with progress, and starting one closes the dialog", () => {
+  it("lists all nine missions with progress, and starting one closes the dialog", () => {
     const progress = createChallengeProgress(memoryFlags(), "k", () => true);
     progress.complete(challenges[1].id);
     const onStart = vi.fn();
@@ -48,9 +48,9 @@ describe("challenges dialog", () => {
     dialog.show();
     const el = document.getElementById("d");
     expect(el.hasAttribute("open")).toBe(true);
-    expect(el.querySelectorAll(".challenge-card")).toHaveLength(8);
+    expect(el.querySelectorAll(".challenge-card")).toHaveLength(9);
     expect(el.querySelectorAll("[data-done='true']")).toHaveLength(1);
-    expect(el.querySelector("[data-challenges-progress]").textContent).toBe("1 of 8 challenges done");
+    expect(el.querySelector("[data-challenges-progress]").textContent).toBe("1 of 9 challenges done");
     el.querySelectorAll("[data-challenge-start]")[2].click();
     expect(onStart).toHaveBeenCalledWith(challenges[2]);
     expect(el.hasAttribute("open")).toBe(false);
@@ -84,7 +84,7 @@ describe("help drawer: Challenges tab", () => {
     });
     panel.showTab("challenges");
     const root = document.getElementById("p");
-    expect(root.querySelectorAll(".challenge-card")).toHaveLength(8);
+    expect(root.querySelectorAll(".challenge-card")).toHaveLength(9);
     progress.complete(challenges[0].id);
     panel.showTab("start");
     panel.showTab("challenges");

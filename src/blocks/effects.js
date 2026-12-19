@@ -17,9 +17,48 @@ const colorIn = (block, ctx, name = "C", fallback = "vec3(1.0)") =>
 /** Resolve the optional position input; unconnected means "the pixel's uv". */
 const position = (block, ctx) => ctx.input(block, "P", { type: VEC2, fallback: UV_CODE }).code;
 
+/** Feedback blocks read the previous frame: tell the template to declare `iPrev` and `iTimeDelta`. */
+const usePreviousFrame = (ctx) => {
+  ctx.useUniform("iPrev");
+  ctx.useUniform("iPrevBias");
+  ctx.useUniform("iTimeDelta");
+};
+
 const POSITION = ["position", valueInput("P", VEC2)];
 const effectDef = (type, title, rows, tooltip) =>
   blockDef({ type, title, rows, output: VEC3, style: STYLE.effects, tooltip });
+
+/**
+ * What a freshly dragged-out trail block carries so it shows something at once: a small glowing dot circling the
+ * middle (plain blocks, not shadows, so it can be taken apart).
+ */
+const DEMO_DOT = {
+  block: {
+    type: "shape_glow",
+    inputs: {
+      D: {
+        block: {
+          type: "shape_circle",
+          inputs: {
+            R: shadowNumber(0.01),
+            P: {
+              block: {
+                type: "math_op",
+                fields: { OP: "SUB" },
+                inputs: {
+                  A: { block: { type: "in_uv" } },
+                  B: { block: { type: "motion_orbit", inputs: { R: shadowNumber(0.4), S: shadowNumber(1) } } },
+                },
+              },
+            },
+          },
+        },
+      },
+      C: shadowColour("#22e4ff"),
+      S: shadowNumber(0.05),
+    },
+  },
+};
 
 /**
  * Colour blocks that paint a shape (fill, outline, glow) and colour-in, colour-out effects (vignette,
@@ -101,6 +140,43 @@ export const effects = {
       [["color", valueInput("C", VEC3)], ["lines", valueInput("L")], ["strength", valueInput("S")], POSITION],
       "Dark horizontal lines like an old TV"
     ),
+    effectDef(
+      "fx_trail",
+      "trail",
+      [
+        ["color", valueInput("C", VEC3)],
+        ["fade", valueInput("F")],
+      ],
+      "Keeps the last picture and fades it slowly, so anything bright leaves a tail: max(color, old picture × fade)"
+    ),
+    effectDef(
+      "fx_echo",
+      "echo",
+      [
+        ["color", valueInput("C", VEC3)],
+        ["fade", valueInput("F")],
+        ["zoom", valueInput("Z")],
+        ["turn", valueInput("T")],
+        ["shift", valueInput("S", VEC2)],
+      ],
+      "Like trail, but the old picture is zoomed, turned and slid a little every frame, so it spirals away"
+    ),
+    effectDef(
+      "fx_blur_trail",
+      "blur trail",
+      [
+        ["color", valueInput("C", VEC3)],
+        ["fade", valueInput("F")],
+        ["blur", valueInput("B")],
+      ],
+      "Like trail, but the old picture is blurred a little every frame, so the tail goes soft and glowy"
+    ),
+    effectDef(
+      "fx_prev_frame",
+      "previous frame",
+      [["at", valueInput("P", VEC2), "previous frame at"]],
+      "The color the picture had one frame ago at a position (the pixel itself if nothing is plugged in)"
+    ),
   ],
   generators: {
     shape_fill: (block, ctx) => {
@@ -146,6 +222,33 @@ export const effects = {
         VEC3
       );
     },
+    fx_trail: (block, ctx) => {
+      usePreviousFrame(ctx);
+      ctx.useHelper("wdTrail");
+      return typed(`wdTrail(${colorIn(block, ctx)}, ${num(block, ctx, "F", "0.92")})`, VEC3);
+    },
+    fx_echo: (block, ctx) => {
+      usePreviousFrame(ctx);
+      ctx.useHelper("wdEcho");
+      const shift = ctx.input(block, "S", { type: VEC2, fallback: "vec2(0.0)" }).code;
+      return typed(
+        `wdEcho(${colorIn(block, ctx)}, ${UV_CODE}, ${num(block, ctx, "F", "0.92")}, ${num(block, ctx, "Z", "1.02")}, ${num(block, ctx, "T", "0.03")}, ${shift})`,
+        VEC3
+      );
+    },
+    fx_blur_trail: (block, ctx) => {
+      usePreviousFrame(ctx);
+      ctx.useHelper("wdBlurTrail");
+      return typed(
+        `wdBlurTrail(${colorIn(block, ctx)}, ${num(block, ctx, "F", "0.92")}, ${num(block, ctx, "B", "1.0")})`,
+        VEC3
+      );
+    },
+    fx_prev_frame: (block, ctx) => {
+      usePreviousFrame(ctx);
+      ctx.useHelper("wdPrev");
+      return typed(`wdPrev(${position(block, ctx)})`, VEC3);
+    },
   },
   category: {
     kind: "category",
@@ -161,6 +264,10 @@ export const effects = {
       toolboxBlock("fx_contrast", { C: { shadow: { type: "color_gradient" } }, A: shadowNumber(2) }),
       toolboxBlock("fx_hue_shift", { C: shadowColour("#ff8800"), A: shadowNumber(0.3) }),
       toolboxBlock("fx_scanlines", { C: shadowColour("#ffb347"), L: shadowNumber(60), S: shadowNumber(0.4) }),
+      toolboxBlock("fx_trail", { C: DEMO_DOT, F: shadowNumber(0.92) }),
+      toolboxBlock("fx_echo", { C: DEMO_DOT, F: shadowNumber(0.92), Z: shadowNumber(1.02), T: shadowNumber(0.03) }),
+      toolboxBlock("fx_blur_trail", { C: DEMO_DOT, F: shadowNumber(0.94), B: shadowNumber(1.5) }),
+      toolboxBlock("fx_prev_frame"),
     ],
   },
 };

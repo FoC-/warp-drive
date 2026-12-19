@@ -4,6 +4,7 @@ import { CREDIT_URL, buildStandaloneHtml } from "./standalone.js";
 import { buildFragmentSource } from "../glsl/template.js";
 import { centreUntouched, createMouseState, createPointerTracker, toCanvasCoords } from "../renderer/mouse.js";
 import { bufferSize } from "../renderer/quality.js";
+import { fakeGl } from "../renderer/fake-gl.js";
 
 const MAIN = `void mainImage(out vec4 c, in vec2 p) { c = vec4(p / iResolution.xy, 0.5 + 0.5 * sin(iTime), 1.0); } // </script>`;
 
@@ -48,7 +49,7 @@ describe("buildStandaloneHtml", () => {
 });
 
 /** Run the exported page's script against a pretend GL so we can watch what it draws. */
-function runPage({ supported = true, width = 400, height = 200, reduced = false, source = MAIN } = {}) {
+function runPage({ supported = true, width = 400, height = 200, reduced = false, source = MAIN, fake = null } = {}) {
   document.documentElement.innerHTML = parse(buildStandaloneHtml(source)).documentElement.innerHTML;
   const canvas = document.getElementById("view");
   canvas.getBoundingClientRect = () => ({ left: 10, top: 20, width, height });
@@ -63,7 +64,8 @@ function runPage({ supported = true, width = 400, height = 200, reduced = false,
       getShaderParameter: () => true,
       getProgramParameter: () => true,
       // Like a real card, a uniform the shader never uses has no location.
-      getUniformLocation: (_p, name) => (name === "iAudio" && !source.includes("iAudio") ? null : name),
+      getUniformLocation: (_p, name) =>
+        ["iTime", "iResolution", "iMouse"].includes(name) || source.includes(name) ? name : null,
       isContextLost: () => false,
       uniform1f: (_n, v) => calls.time.push(v),
       uniform3f: (_n, ...v) => calls.res.push(v),
@@ -72,7 +74,7 @@ function runPage({ supported = true, width = 400, height = 200, reduced = false,
     },
     { get: (t, k) => (k in t ? t[k] : () => ({})) }
   );
-  vi.spyOn(canvas, "getContext").mockReturnValue(supported ? gl : null);
+  vi.spyOn(canvas, "getContext").mockReturnValue(supported ? (fake ?? gl) : null);
   const frames = [];
   let nextId = 0;
   vi.stubGlobal("requestAnimationFrame", (cb) => {
@@ -191,5 +193,93 @@ describe("sound in exported pages", () => {
     page.frame(0);
     expect(page.audioCalls).toHaveLength(0);
     expect(document.getElementById("mic").hidden).toBe(true);
+  });
+});
+
+const TRAILS = `void mainImage(out vec4 c, in vec2 p) { c = vec4(texelFetch(iPrev, ivec2(p), 0).rgb * iTimeDelta - iPrevBias, 1.0); }`;
+
+describe("trails in exported pages", () => {
+  const plain = buildStandaloneHtml(MAIN);
+  const trails = buildStandaloneHtml(TRAILS);
+
+  it("carries the ping-pong player only when the shader reads the previous frame", () => {
+    expect(dataOf(parse(trails)).feedback).toBe(true);
+    expect(dataOf(parse(plain)).feedback).toBe(false);
+    for (const word of ["framebufferTexture2D", "EXT_color_buffer_float", "texImage2D", "feedback:begin"]) {
+      expect(trails, word).toMatch(word === "feedback:begin" ? /feedback:begin/ : new RegExp(word));
+      expect(plain, word).not.toMatch(new RegExp(word));
+    }
+    expect(plain.length).toBeLessThan(trails.length);
+  });
+
+  it("declares the same uniforms the app declares, and both players parse", () => {
+    expect(dataOf(parse(trails)).fragment).toBe(buildFragmentSource(TRAILS));
+    expect(dataOf(parse(trails)).fragment).toContain("uniform sampler2D iPrev;");
+    expect(dataOf(parse(plain)).fragment).not.toContain("iPrev");
+    for (const html of [plain, trails]) {
+      const runtime = [...parse(html).querySelectorAll("script")].find((el) => !el.type).textContent;
+      expect(() => new Function(runtime)).not.toThrow();
+    }
+  });
+
+  it("still makes no network requests: the credit link is the only URL", () => {
+    const doc = parse(trails);
+    expect(trails.match(/https?:\/\/[^\s"'<>]+/g)).toEqual([CREDIT_URL]);
+    expect(doc.querySelectorAll("[src], link, img, iframe")).toHaveLength(0);
+    expect(trails).not.toMatch(/@import|url\(|<link|fetch\(|XMLHttpRequest|import\(/);
+  });
+
+  it("draws into two textures in turn, copies the newest to the screen, and starts at 16 bits", () => {
+    const gl = fakeGl();
+    gl.isContextLost = () => false;
+    const page = runPage({ source: TRAILS, fake: gl });
+    expect(gl.createTexture).not.toHaveBeenCalled(); // nothing is allocated before the first frame
+    page.frame(0);
+    expect(gl.createTexture).toHaveBeenCalledTimes(2);
+    expect(gl.formats).toEqual(["rgba16f", "rgba16f"]);
+    page.frame(16);
+    page.frame(32);
+    const scene = gl.log.filter((e) => e[0] === "draw" && e[2] !== "screen").map((e) => e[2]);
+    expect(scene).toHaveLength(3);
+    expect(scene[0]).toBe(scene[2]);
+    expect(scene[0]).not.toBe(scene[1]);
+    expect(gl.log.filter((e) => e[0] === "draw" && e[2] === "screen")).toHaveLength(3);
+    const deltas = gl.uniform1f.mock.calls.filter((c) => c[0].name === "iTimeDelta").map((c) => c[1]);
+    expect(deltas[0]).toBe(0);
+    expect(deltas[1]).toBeCloseTo(0.016, 6);
+    page.frame(32 + 5000); // a hidden tab: never more than a tenth of a second
+    expect(gl.uniform1f.mock.calls.filter((c) => c[0].name === "iTimeDelta").at(-1)[1]).toBe(0.1);
+  });
+
+  it("uses 8-bit targets and a one-step fade floor when the card cannot render to float", () => {
+    const gl = fakeGl({ float: false });
+    gl.isContextLost = () => false;
+    const page = runPage({ source: TRAILS, fake: gl });
+    page.frame(0);
+    expect(gl.formats).toEqual(["rgba8", "rgba8"]);
+    expect(gl.uniform1f.mock.calls.find((c) => c[0].name === "iPrevBias")[1]).toBeCloseTo(1 / 255, 10);
+  });
+
+  it("does not advance while paused (mouse, repeated paints), and clears on resize", () => {
+    const gl = fakeGl();
+    gl.isContextLost = () => false;
+    const page = runPage({ source: TRAILS, fake: gl });
+    page.frame(0);
+    page.frame(16);
+    document.getElementById("pause").click(); // paused: one repaint
+    const sceneDraws = () => gl.log.filter((e) => e[0] === "draw" && e[2] !== "screen").length;
+    const before = sceneDraws();
+    page.canvas.dispatchEvent(pointer("pointermove", { x: 100, y: 100 }));
+    page.canvas.dispatchEvent(pointer("pointermove", { x: 120, y: 100 }));
+    expect(sceneDraws()).toBe(before);
+    expect(gl.log.filter((e) => e[0] === "draw" && e[2] === "screen").length).toBeGreaterThanOrEqual(3);
+    // Resizing: new, empty targets, and one fresh frame so the picture is not blank.
+    gl.createTexture.mockClear();
+    gl.clear.mockClear();
+    page.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 200 });
+    window.dispatchEvent(new Event("resize"));
+    expect(gl.createTexture).toHaveBeenCalledTimes(2);
+    expect(gl.clear).toHaveBeenCalled();
+    expect(sceneDraws()).toBe(before + 1);
   });
 });

@@ -27,7 +27,9 @@ function fakeGl() {
     getProgramParameter: vi.fn(() => true),
     getProgramInfoLog: vi.fn(() => ""),
     deleteProgram: vi.fn(),
-    getUniformLocation: vi.fn(() => ({})),
+    // Like a real card, a uniform the program never reads has no location (feedback ones, unless a test turns them on).
+    nullUniforms: ["iTimeDelta", "iPrev", "iPrevBias"],
+    getUniformLocation: vi.fn((_program, name) => (gl.nullUniforms.includes(name) ? null : { name })),
     viewport: vi.fn(),
     useProgram: vi.fn(),
     uniform1f: vi.fn(),

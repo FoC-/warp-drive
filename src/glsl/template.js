@@ -20,6 +20,33 @@ const AUDIO_DECLARATION = " uniform vec4 iAudio; // loudness, bass, middle, treb
 const READS_AUDIO = /\biAudio\b/;
 const DECLARES_AUDIO = /\buniform\s+(?:\w+\s+)*vec4\s+iAudio\b/;
 
+/**
+ * Feedback uniforms, declared the same way (same line, so error line numbers never move), each only when the
+ * program mentions it: `iPrev` (the previous frame; this is what turns on the renderer's feedback path),
+ * `iPrevBias` (how much to subtract per frame so 8-bit trails still reach black) and `iTimeDelta`
+ * (seconds since the last frame, clamped, so fades do not depend on the frame rate). These lines carry no
+ * `//` comment, because the next declaration continues on the same line.
+ */
+const FEEDBACK_UNIFORMS = [
+  { name: "iPrev", type: "sampler2D" },
+  { name: "iPrevBias", type: "float" },
+  { name: "iTimeDelta", type: "float" },
+].map(({ name, type }) => ({
+  name,
+  line: ` uniform ${type} ${name};`,
+  reads: new RegExp(`\\b${name}\\b`),
+  declares: new RegExp(`\\buniform\\s+(?:\\w+\\s+)*${type}\\s+${name}\\b`),
+}));
+
+/**
+ * Does this program read the previous frame (`iPrev`)? Then it needs the renderer's feedback path (a pair of
+ * textures it draws into in turn). Works on `mainImage` code or on a complete fragment shader.
+ * @param {string} source
+ */
+export function usesFeedback(source) {
+  return FEEDBACK_UNIFORMS[0].reads.test(source);
+}
+
 const FOOTER = `
 void main() {
   mainImage(fragColor, gl_FragCoord.xy);
@@ -37,13 +64,18 @@ export const USER_CODE_LINE_OFFSET = HEADER.split("\n").length;
  *
  * @param {string} mainImageSource Code defining
  *   `void mainImage(out vec4 fragColor, in vec2 fragCoord)` (plus any helpers). It may read `iAudio`
- *   (vec4: loudness, bass, middle, treble); that uniform is declared for it when it does.
+ *   (vec4: loudness, bass, middle, treble); that uniform is declared for it when it does. The same goes for
+ *   `iPrev` (sampler2D, the previous frame), `iPrevBias` and `iTimeDelta`.
  * @returns {string} Complete `#version 300 es` fragment shader source.
  */
 export function buildFragmentSource(mainImageSource) {
   const source = mainImageSource.trim();
   const audio = READS_AUDIO.test(source) && !DECLARES_AUDIO.test(source);
-  const header = audio ? HEADER.replace("out vec4 fragColor;", `out vec4 fragColor;${AUDIO_DECLARATION}`) : HEADER;
+  const extra =
+    FEEDBACK_UNIFORMS.filter((u) => u.reads.test(source) && !u.declares.test(source))
+      .map((u) => u.line)
+      .join("") + (audio ? AUDIO_DECLARATION : ""); // audio last: its line ends in a comment
+  const header = extra ? HEADER.replace("out vec4 fragColor;", `out vec4 fragColor;${extra}`) : HEADER;
   return `${header}\n${source}\n${FOOTER}`;
 }
 

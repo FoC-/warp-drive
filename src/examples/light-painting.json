@@ -1,0 +1,218 @@
+{
+  "name": "Light painting (drag)",
+  "order": 30,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "fx_trail",
+                "inputs": {
+                  "C": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_gradient",
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#020208"
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#06061a"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "math_op",
+                            "fields": {
+                              "OP": "MUL"
+                            },
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "shape_glow",
+                                  "inputs": {
+                                    "D": {
+                                      "block": {
+                                        "type": "shape_circle",
+                                        "inputs": {
+                                          "R": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.01
+                                              }
+                                            }
+                                          },
+                                          "P": {
+                                            "block": {
+                                              "type": "math_op",
+                                              "fields": {
+                                                "OP": "SUB"
+                                              },
+                                              "inputs": {
+                                                "A": {
+                                                  "block": {
+                                                    "type": "in_uv"
+                                                  }
+                                                },
+                                                "B": {
+                                                  "block": {
+                                                    "type": "name_get",
+                                                    "fields": {
+                                                      "NAME": "brush"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "C": {
+                                      "block": {
+                                        "type": "color_palette",
+                                        "inputs": {
+                                          "T": {
+                                            "block": {
+                                              "type": "math_op",
+                                              "fields": {
+                                                "OP": "MUL"
+                                              },
+                                              "inputs": {
+                                                "A": {
+                                                  "block": {
+                                                    "type": "in_time"
+                                                  }
+                                                },
+                                                "B": {
+                                                  "block": {
+                                                    "type": "val_number",
+                                                    "fields": {
+                                                      "VALUE": 0.12
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.055
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "name_get",
+                                  "fields": {
+                                    "NAME": "strength"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "F": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.985
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "brush"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "in_mouse"
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "name_set",
+                    "fields": {
+                      "NAME": "strength"
+                    },
+                    "inputs": {
+                      "VALUE": {
+                        "block": {
+                          "type": "math_mix",
+                          "inputs": {
+                            "A": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 0.15
+                                }
+                              }
+                            },
+                            "B": {
+                              "block": {
+                                "type": "val_number",
+                                "fields": {
+                                  "VALUE": 1
+                                }
+                              }
+                            },
+                            "T": {
+                              "block": {
+                                "type": "in_mouse_down"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

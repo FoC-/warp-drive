@@ -45,7 +45,7 @@ export const categories = {
   Effects: {
     title: "Effects",
     emoji: "✨",
-    blurb: "Fill shapes with color, add glow, and polish a color: vignette, posterize, scanlines.",
+    blurb: "Fill shapes with color, add glow, polish a color, and leave glowing trails behind moving things.",
   },
   Output: { title: "Launch", emoji: "🚀", blurb: "The finish line: whatever you plug in here is what you see." },
   Advanced: {
@@ -447,6 +447,33 @@ export const blocks = {
     goesWith: ["warp_pixelate", "fx_vignette", "color_gradient"],
   },
 
+  fx_trail: {
+    name: "Trail",
+    what: "Remembers the last picture and fades it slowly, so anything bright leaves a glowing tail behind it. Fade 0.9 is a short tail, 0.98 is a long one.",
+    example:
+      "Drop it just under Final color with a moving glow inside, then move your mouse. Make the fade bigger for a longer tail.",
+    goesWith: ["shape_glow", "in_mouse", "motion_orbit"],
+  },
+  fx_echo: {
+    name: "Echo",
+    what: "Like trail, but the old picture is also zoomed, turned and slid a little every frame. The echoes spiral away into a tunnel.",
+    example: "Zoom 1.03 and turn 0.05 around a pulsing star. Try zoom below 1 to pull the echoes inward.",
+    goesWith: ["shape_glow", "motion_pulse", "shape_star"],
+  },
+  fx_blur_trail: {
+    name: "Blur trail",
+    what: "Like trail, but the old picture is blurred a bit every frame, so the tail turns soft and smoky.",
+    example: "Put a bright dot in and try blur 3 for a puff of smoke, or 0.5 for a crisp tail.",
+    goesWith: ["fx_trail", "shape_glow", "motion_orbit"],
+  },
+  fx_prev_frame: {
+    name: "Previous frame",
+    what: "The color the picture had one frame ago, at a spot you choose (or right here). A building block for your own trail tricks.",
+    example:
+      "Mix it with a new color, or look at where it was shifted: previous frame at the screen position plus a little.",
+    goesWith: ["math_mix", "in_uv", "fx_trail"],
+  },
+
   // --- Math ---
   math_op: {
     name: "Calculate",
@@ -681,6 +708,11 @@ export const glossary = [
       "The shader's ears: four numbers (loudness, bass, middle, treble) between 0 and 1. The microphone measures how strong each pitch is. Nothing is recorded: your sound never leaves this device and is never saved.",
   },
   {
+    term: "trail / feedback",
+    meaning:
+      "The shader normally forgets everything between frames. A trail block lets it look at the previous picture, so it can fade it a little and draw on top. Repeat that sixty times a second and moving things leave glowing tails. Changing the blocks starts the trail fresh.",
+  },
+  {
     term: "demo beat",
     meaning:
       "A pretend song that plays while the microphone is off, so sound blocks still move. Press 🎤 on the picture to use real sound instead.",
@@ -719,6 +751,7 @@ export const tips = [
   "Autosave still remembers your last session; Projects are the saves you name yourself. 💾 Save writes over the project you are working on, and “Save as…” makes a new one.",
   "🎯 Challenges are little missions with hints. Pick one from the top bar or the Challenges tab here.",
   "Sound blocks (🔭 Sensors) show a 🎤 button on the picture. Nothing asks for your microphone until you press it, your sound never leaves this device, and nothing is ever recorded or saved. Without it you see a pretend “demo beat”.",
+  "Trails: put a ✨ trail block just under Final color, with something bright that moves inside it (your mouse, an orbit). Hold the mouse button and paint with light. Changing the blocks wipes the old trail.",
   "Red outline on a block? The picture could not be drawn, and the glowing block is the one to check. “Details” under the picture shows the technical message.",
 ];
 
@@ -751,6 +784,12 @@ export const exampleBlurbs = {
   "retro-tv": "Chunky pixels and scanlines, like an old TV.",
   "flag-designer": "A waving flag with stripes and stars to redesign.",
   "neon-city": "Race over a neon grid toward a city and a setting sun.",
+  "comet-trail": "A glowing comet that follows your mouse and leaves a tail.",
+  "light-painting": "Hold the mouse button and paint with slowly fading light.",
+  "orbit-trails": "Little suns circling with long, bendy tails.",
+  "echo-tunnel": "A pulsing star echoing into an endless spiral tunnel.",
+  "rainbow-snake": "A snake whose tail changes color as it slithers.",
+  "sparkle-fade": "Random sparks that pop and fade away.",
   "sound-pulse": "A ring that thumps with the beat. Turn on the microphone, or watch the demo beat.",
 };
 

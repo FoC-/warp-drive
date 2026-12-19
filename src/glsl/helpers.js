@@ -234,6 +234,36 @@ float wdHash(vec2 p) {
   float s = max(abs(size), 1e-3);
   return floor(p / s + 0.5) * s;
 }`,
+
+  // --- feedback / trails (read the previous frame, `iPrev`; the template declares it when these are used) ---
+  wdFadeStep: `float wdFadeStep(float fade) {
+  return pow(clamp(fade, 1e-4, 0.995), clamp(iTimeDelta, 0.0, 0.1) * 60.0);
+}`,
+  wdPrevHere: `vec3 wdPrevHere() {
+  return clamp(texelFetch(iPrev, ivec2(gl_FragCoord.xy), 0).rgb, 0.0, 1.0);
+}`,
+  wdPrev: `vec3 wdPrev(vec2 p) {
+  vec2 t = (p * iResolution.y / iResolution.xy + 1.0) * 0.5;
+  vec2 inside = step(vec2(0.0), t) * step(t, vec2(1.0));
+  return clamp(texture(iPrev, t).rgb, 0.0, 1.0) * inside.x * inside.y;
+}`,
+  wdTrail: `vec3 wdTrail(vec3 c, float fade) {
+  vec3 old = max(wdPrevHere() * wdFadeStep(fade) - iPrevBias, 0.0);
+  return max(c, old);
+}`,
+  wdEcho: `vec3 wdEcho(vec3 c, vec2 p, float fade, float zoom, float turn, vec2 shift) {
+  vec2 q = wdRotate(p, turn) / max(zoom, 0.05) - shift;
+  vec3 old = max(wdPrev(q) * wdFadeStep(fade) - iPrevBias, 0.0);
+  return max(c, old);
+}`,
+  wdBlurTrail: `vec3 wdBlurTrail(vec3 c, float fade, float amount) {
+  vec2 d = clamp(amount, 0.0, 8.0) / iResolution.xy;
+  vec2 t = gl_FragCoord.xy / iResolution.xy;
+  vec3 old = 0.25 * (texture(iPrev, t + d).rgb + texture(iPrev, t - d).rgb
+    + texture(iPrev, t + vec2(d.x, -d.y)).rgb + texture(iPrev, t + vec2(-d.x, d.y)).rgb);
+  old = max(clamp(old, 0.0, 1.0) * wdFadeStep(fade) - iPrevBias, 0.0);
+  return max(c, old);
+}`,
 };
 
 /**
@@ -250,4 +280,7 @@ export const HELPER_DEPS = {
   wdShake: ["wdHash"],
   wdTwist: ["wdRotate"],
   wdSwirl: ["wdRotate"],
+  wdTrail: ["wdPrevHere", "wdFadeStep"],
+  wdEcho: ["wdPrev", "wdFadeStep", "wdRotate"],
+  wdBlurTrail: ["wdFadeStep"],
 };

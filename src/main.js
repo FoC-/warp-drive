@@ -205,6 +205,10 @@ if (import.meta.env.DEV) {
     },
     editor,
     compile,
+    /** The renderer (e.g. `__warp.renderer.feedback` says whether the trails path is in use). */
+    get renderer() {
+      return renderer;
+    },
     /** Load a program with a deliberate GLSL mistake inside nested blocks, to see the error highlight. */
     async loadBuggy(kind) {
       const { buggyProgram } = await import("./dev/buggy-program.js");

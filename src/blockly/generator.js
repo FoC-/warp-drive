@@ -3,6 +3,7 @@ import { SHADER } from "../blocks/advanced.js";
 import { ROOT_BLOCK_TYPES, collectGenerators, modules } from "../blocks/index.js";
 
 const AUDIO_UNIFORM = /\biAudio\b/;
+const PREV_UNIFORM = /\biPrev\b/;
 
 /** Used when the workspace has no `final color` block yet. */
 export const DEFAULT_MAIN_IMAGE = `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -20,9 +21,11 @@ export const DEFAULT_MAIN_IMAGE = `void mainImage(out vec4 fragColor, in vec2 fr
  * @property {{ blockId: string, text: string }[]} claims pieces of GLSL typed by the user inside a block
  *   (e.g. a raw expression), to point an error at the right block when a line has several
  * @property {boolean} usesAudio the program reads `iAudio` (sound blocks, or a raw shader that mentions it)
+ * @property {boolean} usesFeedback the program reads `iPrev`, the previous frame (trail blocks, or raw GLSL that
+ *   mentions it): the renderer then draws it through a pair of textures
  */
 
-const EMPTY = Object.freeze({ lineMap: [], claims: [], usesAudio: false });
+const EMPTY = Object.freeze({ lineMap: [], claims: [], usesAudio: false, usesFeedback: false });
 
 /**
  * Generate Shadertoy-style GLSL (`mainImage` plus any helper functions it
@@ -54,6 +57,7 @@ export function generateProgram(workspace, mods = modules) {
       lineMap,
       claims: [],
       usesAudio: AUDIO_UNIFORM.test(result.code),
+      usesFeedback: PREV_UNIFORM.test(result.code),
     };
   }
   const helpers = ctx.helperSource();
@@ -75,6 +79,7 @@ export function generateProgram(workspace, mods = modules) {
     lineMap,
     claims: ctx.claims,
     usesAudio: ctx.uniforms.has("iAudio"),
+    usesFeedback: ctx.uniforms.has("iPrev"),
   };
 }
 

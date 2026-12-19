@@ -1,6 +1,7 @@
 import vertexSource from "../glsl/fullscreen.vert";
 import { createProgram } from "./program.js";
-import { buildFragmentSource, mapErrorLines } from "../glsl/template.js";
+import { buildFragmentSource, mapErrorLines, usesFeedback } from "../glsl/template.js";
+import { FeedbackBuffers, clampDelta, sameShape } from "./feedback.js";
 import { centreUntouched, createMouseState, createPointerTracker, toCanvasCoords } from "./mouse.js";
 import { QUALITY_STEPS, bufferSize, lowerQuality } from "./quality.js";
 import { createFrameClock, createSlowFrameWatch, createStableCounter } from "./timing.js";
@@ -25,14 +26,23 @@ const LOST_MESSAGE = "The graphics card was reset. The picture comes back when t
 
 /**
  * Owns the WebGL2 context, a full-screen triangle, the render loop and the
- * Shadertoy uniforms (iTime, iResolution, iMouse).
+ * Shadertoy uniforms (iTime, iResolution, iMouse, plus iAudio, iTimeDelta and the previous frame iPrev
+ * when the program reads them).
+ *
+ * Programs that read `iPrev` ("trails") take the feedback path: each frame is drawn into one of two textures
+ * (the other one is what `iPrev` shows) and then copied to the canvas. See feedback.js. Other programs draw
+ * straight to the canvas and never allocate anything extra.
  */
 export class Renderer {
   /** @type {HTMLCanvasElement} */ #canvas;
   /** @type {WebGL2RenderingContext} */ #gl;
   /** @type {WebGLVertexArrayObject | null} */ #vao = null;
-  /** @type {{ program: WebGLProgram, uniforms: Record<string, WebGLUniformLocation | null> } | null} */
+  /** @type {{ program: WebGLProgram, feedback: boolean, uniforms: Record<string, WebGLUniformLocation | null> } | null} */
   #current = null;
+  /** Targets of the feedback path; exists only while the current program reads `iPrev`. @type {FeedbackBuffers | null} */
+  #fb = null;
+  /** Seconds since the previous frame (clamped), for `iTimeDelta`. */
+  #delta = 0;
   /** Last full fragment source accepted; recompiled after a context restore. @type {string | null} */
   #source = null;
   /** The source was set while the context was lost, so it never ran. */
@@ -97,8 +107,12 @@ export class Renderer {
       this.#sourcePending = true;
       return { ok: false, error: LOST_MESSAGE };
     }
+    const wasFeedback = this.#current?.feedback === true;
     const result = this.#compile(source);
     if (!result.ok) return result;
+    // Trails of the old program must not leak into a new one. A change of numbers only (a slider drag) keeps them.
+    if (!(wasFeedback && this.#current?.feedback && sameShape(this.#source, source))) this.#fb?.invalidate();
+    if (!this.#current?.feedback) this.#dropFeedback();
     this.#source = source;
     this.#sourcePending = false;
     this.#afterProgramChange();
@@ -114,11 +128,15 @@ export class Renderer {
     const { program } = result;
     this.#current = {
       program,
+      feedback: usesFeedback(source),
       uniforms: {
         iTime: gl.getUniformLocation(program, "iTime"),
         iResolution: gl.getUniformLocation(program, "iResolution"),
         iMouse: gl.getUniformLocation(program, "iMouse"),
         iAudio: gl.getUniformLocation(program, "iAudio"), // null unless the program reads sound
+        iTimeDelta: gl.getUniformLocation(program, "iTimeDelta"),
+        iPrev: gl.getUniformLocation(program, "iPrev"),
+        iPrevBias: gl.getUniformLocation(program, "iPrevBias"),
       },
     };
     return { ok: true };
@@ -130,7 +148,8 @@ export class Renderer {
     if (!this.#rafId) {
       // No loop is running (paused / hidden), so there will be no frames to count: draw once and
       // wait for the GPU to finish. If that returns, the program did not hang.
-      this.#draw();
+      this.#delta = 0;
+      this.#draw(true);
       this.#gl.finish();
       this.#stable.markStable();
     }
@@ -216,11 +235,12 @@ export class Renderer {
   /**
    * Draw the current frame and copy it into a PNG in the same task (a WebGL canvas without
    * `preserveDrawingBuffer` is only readable right after drawing). The picture has the size of the
-   * drawing buffer, so it follows the quality step and the device pixel ratio.
+   * drawing buffer, so it follows the quality step and the device pixel ratio. A trails program is not advanced:
+   * the newest frame is copied to the canvas again, so the photo shows what was on screen.
    * @returns {Promise<Blob | null>} null if nothing could be drawn or the browser refused
    */
   captureFrame() {
-    if (!this.#draw()) return Promise.resolve(null);
+    if (!this.#draw(false)) return Promise.resolve(null);
     return new Promise((resolve) => {
       try {
         this.#canvas.toBlob((blob) => resolve(blob), "image/png");
@@ -228,6 +248,14 @@ export class Renderer {
         resolve(null);
       }
     });
+  }
+
+  /**
+   * @returns {{ active: boolean, format: "rgba16f" | "rgba8" | null, steps: number }} whether the feedback path is
+   *   in use (targets exist), what they are made of, and how many frames were drawn into them. For debugging.
+   */
+  get feedback() {
+    return { active: this.#fb !== null, format: this.#fb?.format ?? null, steps: this.#fb?.steps ?? 0 };
   }
 
   /** @returns {HTMLCanvasElement} the canvas this renderer draws on (for recording) */
@@ -242,8 +270,10 @@ export class Renderer {
     this.#disposers.forEach((off) => off());
     if (!this.#lost) {
       if (this.#current) this.#gl.deleteProgram(this.#current.program);
+      this.#fb?.dispose();
       this.#gl.deleteVertexArray(this.#vao);
     }
+    this.#fb = null;
     this.#current = null;
   }
 
@@ -256,7 +286,8 @@ export class Renderer {
       const frame = (now) => {
         const dt = this.#clock.tick(now);
         this.#elapsed += dt;
-        if (this.#draw()) {
+        this.#delta = clampDelta(dt);
+        if (this.#draw(true)) {
           this.#stable.tick();
           if (this.#slow.tick(dt * 1000, now)) this.#dropQuality();
         }
@@ -281,13 +312,13 @@ export class Renderer {
     if (this.#canvas.width !== width || this.#canvas.height !== height) {
       this.#canvas.width = width;
       this.#canvas.height = height;
-      if (!this.#rafId) this.#draw(); // resizing clears the buffer; repaint while paused
+      if (!this.#rafId) this.#draw(false); // resizing clears the buffer; repaint while paused
     }
   }
 
   /** While paused there is no loop, so redraw to show the effect of mouse input. */
   #repaintIfIdle() {
-    if (!this.#rafId) this.#draw();
+    if (!this.#rafId) this.#draw(false);
   }
 
   #bindPointer() {
@@ -320,6 +351,7 @@ export class Renderer {
       e.preventDefault(); // tells the browser we want a "restored" event
       this.#lost = true;
       this.#current = null; // GPU objects are gone
+      this.#fb = null; // (not disposed: nothing to delete any more)
       this.#vao = null;
       this.#sync();
       this.#options.onContextLost?.();
@@ -343,13 +375,38 @@ export class Renderer {
     });
   }
 
-  /** @returns {boolean} true if something was drawn */
-  #draw() {
+  /**
+   * Paint the canvas.
+   * @param {boolean} [advance] true: run the program now (a new frame; the loop, a new program, a first picture).
+   *   false: just show what is there. For a trails program that is a copy of the newest frame, so painting again
+   *   (paused, a photo, a mouse move) never adds to the history; it runs the program once only if there is no
+   *   frame yet (fresh or just cleared targets).
+   * @returns {boolean} true if something was drawn
+   */
+  #draw(advance = true) {
     const gl = this.#gl;
     const cur = this.#current;
     if (!cur || this.#lost) return false;
     const { width, height } = this.#canvas;
-    gl.viewport(0, 0, width, height);
+    if (!cur.feedback) {
+      gl.viewport(0, 0, width, height);
+      this.#drawScene(cur);
+      return true;
+    }
+    const fb = (this.#fb ??= new FeedbackBuffers(gl));
+    const fresh = fb.ensure(width, height);
+    if (advance || fresh || !fb.hasFrame) {
+      const delta = advance && !fresh ? this.#delta : 0;
+      fb.step(() => this.#drawScene(cur, fb, delta));
+    }
+    fb.present();
+    return true;
+  }
+
+  /** Set the uniforms and draw the program's triangle into whatever is bound. */
+  #drawScene(cur, fb = null, delta = this.#delta) {
+    const gl = this.#gl;
+    const { width, height } = this.#canvas;
     gl.useProgram(cur.program);
     gl.uniform1f(cur.uniforms.iTime, this.#elapsed);
     gl.uniform3f(cur.uniforms.iResolution, width, height, 1);
@@ -360,7 +417,17 @@ export class Renderer {
       const [level = 0, bass = 0, mid = 0, treble = 0] = this.#audioSource?.(this.#elapsed) ?? [];
       gl.uniform4f(cur.uniforms.iAudio, level, bass, mid, treble);
     }
+    if (cur.uniforms.iTimeDelta) gl.uniform1f(cur.uniforms.iTimeDelta, delta);
+    if (fb) {
+      if (cur.uniforms.iPrev) gl.uniform1i(cur.uniforms.iPrev, 0); // the previous frame is on texture unit 0
+      if (cur.uniforms.iPrevBias) gl.uniform1f(cur.uniforms.iPrevBias, fb.bias);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    return true;
+  }
+
+  /** The program no longer reads the previous frame: give the textures back. */
+  #dropFeedback() {
+    this.#fb?.dispose();
+    this.#fb = null;
   }
 }

@@ -7,12 +7,17 @@
  * src/renderer/mouse.js (hover moves it, press sets the click position, only the first finger counts)
  * and the buffer size rules of src/renderer/quality.js. standalone.test.js checks that they agree.
  *
- * Inputs: <script type="application/json" id="warp-data"> with { vertex, fragment, audio }, and the elements
+ * Inputs: <script type="application/json" id="warp-data"> with { vertex, fragment, audio, feedback }, and the elements
  * #view (canvas), #problem (message box), #pause (button), #mic (button, only used when audio is true).
  *
  * Sound: shaders with sound blocks read the uniform iAudio (loudness, bass, middle, treble). The page plays a
  * "demo beat" until the visitor presses the microphone button; sound is analysed on the device and never
  * stored or sent. The maths mirror src/audio/analysis.js (kept short here on purpose).
+ *
+ * Trails: shaders that read iPrev (the previous frame) are drawn into a ping-pong pair of textures and the newest one
+ * is copied to the canvas, exactly like src/renderer/feedback.js does in the app. That part sits between the two
+ * feedback marker comments further down, and src/export/standalone.js cuts it out of pages that do not need it. The targets are RGBA16F when the card can render to them (else RGBA8 with a 1/255 fade floor); they are
+ * cleared when created and on every resize; drawing again while paused never advances them.
  */
 (function () {
   "use strict";
@@ -74,7 +79,7 @@
         mouse.z = -Math.abs(mouse.z);
         mouse.w = -Math.abs(mouse.w);
       }
-      if (paused) draw();
+      if (paused) draw(false);
     };
   }
   ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function (type) {
@@ -185,6 +190,8 @@
   // ---- GL setup (rebuilt after a lost context) ----
   var program = null;
   var uniforms = null;
+  var fb = null; // the trails ping-pong buffers, only for shaders that read iPrev
+  var delta = 0; // seconds since the previous frame, never more than a tenth
   var elapsed = 0;
   var paused = false;
   var rafId = 0;
@@ -222,8 +229,12 @@
       resolution: gl.getUniformLocation(program, "iResolution"),
       mouse: gl.getUniformLocation(program, "iMouse"),
       audio: gl.getUniformLocation(program, "iAudio"),
+      delta: gl.getUniformLocation(program, "iTimeDelta"),
+      prev: gl.getUniformLocation(program, "iPrev"),
+      prevBias: gl.getUniformLocation(program, "iPrevBias"),
     };
     gl.bindVertexArray(gl.createVertexArray()); // attribute-less draw still needs a VAO in WebGL2
+    fb = data.feedback && typeof createFeedback === "function" ? createFeedback() : null;
     return true;
   }
 
@@ -235,13 +246,12 @@
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
-      if (paused) draw(); // resizing clears the picture
+      if (paused) draw(false); // resizing clears the picture
     }
   }
 
-  function draw() {
-    if (!program || gl.isContextLost()) return;
-    gl.viewport(0, 0, canvas.width, canvas.height);
+  // The shader's own pass: set the uniforms and draw into whatever is bound.
+  function drawScene(dt) {
     gl.useProgram(program);
     if (!mouse.touched) {
       mouse.x = canvas.width / 2; // park an untouched mouse in the middle, like the app does
@@ -254,16 +264,147 @@
       var a = readAudio(elapsed);
       gl.uniform4f(uniforms.audio, a[0], a[1], a[2], a[3]);
     }
+    if (uniforms.delta) gl.uniform1f(uniforms.delta, dt);
+    if (fb) {
+      if (uniforms.prev) gl.uniform1i(uniforms.prev, 0); // the previous frame is on texture unit 0
+      if (uniforms.prevBias) gl.uniform1f(uniforms.prevBias, fb.bias);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // advance: run the shader now (a new frame). false: just show what is there (paused repaint, mouse, resize).
+  function draw(advance) {
+    if (!program || gl.isContextLost()) return;
+    if (fb) {
+      fb.draw(advance !== false, drawScene);
+      return;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    drawScene(delta);
   }
 
   function frame(now) {
     // Skip the time spent paused or in a hidden tab, and never jump more than a tenth of a second.
-    elapsed += last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
+    delta = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
+    elapsed += delta;
     last = now;
-    draw();
+    draw(true);
     rafId = requestAnimationFrame(frame);
   }
+
+  /* feedback:begin */
+  function createFeedback() {
+    var textures = [];
+    var framebuffers = [];
+    var read = 0;
+    var width = 0;
+    var height = 0;
+    var hasFrame = false;
+    var blit = null;
+    var floatTargets = Boolean(
+      gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")
+    );
+    var feedback = { bias: 0 };
+
+    function free() {
+      textures.forEach(function (t) {
+        gl.deleteTexture(t);
+      });
+      framebuffers.forEach(function (f) {
+        gl.deleteFramebuffer(f);
+      });
+      textures = [];
+      framebuffers = [];
+    }
+    function build(useFloat, w, h) {
+      for (var i = 0; i < 2; i++) {
+        var texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        if (useFloat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        var framebuffer = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        textures.push(texture);
+        framebuffers.push(framebuffer);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          return false;
+        }
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      feedback.bias = useFloat ? 0 : 1 / 255; // 8-bit targets: subtract one step per frame so slow fades reach black
+      return true;
+    }
+    function clear() {
+      gl.clearColor(0, 0, 0, 0);
+      framebuffers.forEach(function (f) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      });
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      read = 0;
+      hasFrame = false;
+    }
+    function allocate(w, h) {
+      free();
+      if (!(floatTargets && build(true, w, h))) {
+        free();
+        build(false, w, h);
+      }
+      width = w;
+      height = h;
+      clear();
+    }
+    function blitProgram() {
+      if (blit) return blit;
+      var vs = compile(gl.VERTEX_SHADER, data.vertex);
+      var fs = compile(
+        gl.FRAGMENT_SHADER,
+        "#version 300 es\nprecision highp float;\nuniform sampler2D uTex;\nout vec4 fragColor;\n" +
+          "void main() { fragColor = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0); }\n"
+      );
+      var p = gl.createProgram();
+      gl.attachShader(p, vs);
+      gl.attachShader(p, fs);
+      gl.linkProgram(p);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      blit = { program: p, tex: gl.getUniformLocation(p, "uTex") };
+      return blit;
+    }
+
+    feedback.draw = function (advance, drawScene) {
+      var w = canvas.width;
+      var h = canvas.height;
+      var fresh = textures.length === 0 || w !== width || h !== height;
+      if (fresh) allocate(w, h);
+      if (advance || fresh || !hasFrame) {
+        var write = 1 - read;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffers[write]);
+        gl.viewport(0, 0, w, h);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, textures[read]);
+        drawScene(advance && !fresh ? delta : 0);
+        read = write;
+        hasFrame = true;
+      }
+      var b = blitProgram();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(b.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, textures[read]);
+      gl.uniform1i(b.tex, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    return feedback;
+  }
+  /* feedback:end */
 
   function sync() {
     var shouldRun = !paused && !document.hidden && program && !gl.isContextLost();
@@ -282,7 +423,7 @@
     pauseButton.setAttribute("aria-pressed", String(paused));
     pauseButton.title = paused ? "Play (Space)" : "Pause (Space)";
     sync();
-    if (paused) draw();
+    if (paused) draw(false);
   }
 
   pauseButton.addEventListener("click", function () {

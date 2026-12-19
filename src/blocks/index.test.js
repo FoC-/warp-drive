@@ -22,11 +22,16 @@ describe("block registry", () => {
     for (const t of used) expect(defTypes, t).toContain(t);
   });
 
-  it("only uses shadow blocks that exist", () => {
-    const shadows = buildToolbox()
+  it("only uses shadow and ready-made blocks that exist, at any depth", () => {
+    const nested = (entry) =>
+      Object.values(entry.inputs ?? {}).flatMap((i) => {
+        const child = i.shadow ?? i.block;
+        return [child.type, ...nested(child)];
+      });
+    const used = buildToolbox()
       .contents.flatMap((c) => c.contents)
-      .flatMap((b) => Object.values(b.inputs ?? {}))
-      .map((i) => i.shadow.type);
-    for (const t of shadows) expect(defTypes).toContain(t);
+      .flatMap(nested);
+    expect(used.length).toBeGreaterThan(50);
+    for (const t of used) expect(defTypes).toContain(t);
   });
 });

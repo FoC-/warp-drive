@@ -64,9 +64,18 @@ default gradient is shown. Extra final blocks show a warning because only the fi
 ### Errors, challenges and sound
 
 - **Errors point at blocks.** Blocks normally cannot make invalid GLSL, but a raw GLSL block can. When the graphics card refuses a program, the status strip says it in plain words ("Something in the block “depth” doesn't fit. Check its sockets."), the five most common error shapes are translated (unknown word, mixed types, wrong number of values, typo, name used twice), and the technical text is under **Details**. The block to blame gets a red pulsing outline, is selected and scrolled into view; it clears as soon as the program compiles. How: `generateProgram` returns a source map (`lineMap`: GLSL line → block id, plus `claims` for text typed inside raw blocks), `src/glsl/diagnose.js` parses and translates the error, `src/blockly/error-highlight.js` marks the block. A raw _shader_ block owns every line and keeps the user's own line numbers. To see it in the dev server, run `await __warp.loadBuggy("undeclared")` (or `"type"`, `"fixed"`) in the console; that helper does not exist in production builds.
-- **Challenges** (🎯 in the top bar and phone menu, and a Help tab): eight missions as cards with stars, a goal, a hint behind a button and a progress tick. Starting one loads its blocks; the program is checked after every successful compile, and when the check passes there is a small confetti burst (still with reduced motion), the challenge is remembered in `localStorage` (`warp-drive:challenges:v1`) and **Next challenge** is offered. A challenge being played survives a reload.
+- **Challenges** (🎯 in the top bar and phone menu, and a Help tab): nine missions as cards with stars, a goal, a hint behind a button and a progress tick. Starting one loads its blocks; the program is checked after every successful compile, and when the check passes there is a small confetti burst (still with reduced motion), the challenge is remembered in `localStorage` (`warp-drive:challenges:v1`) and **Next challenge** is offered. A challenge being played survives a reload.
 - **Sound.** The Sensors blocks **sound loudness**, **bass**, **middle** and **treble** read `iAudio` (a vec4, 0..1 each), declared in the shader only when the program uses it. A **Turn on microphone** button appears on the picture only when a sound block is present. Nothing asks for the microphone until it is pressed; denied, missing or insecure-page cases get a friendly message. Sound is analysed on the device (Web Audio `AnalyserNode`), never recorded, stored or sent, and the microphone is released on the second press, when the tab is hidden and on `pagehide`. Without it, a pretend **demo beat** drives the blocks so the toy still moves. Exported pages carry the same demo beat and their own microphone button.
 - **Save / Save as… / New.** The project you opened or saved last is the "current project" (shown in the window title and the Projects dialog). **Save** writes the blocks over it, **Save as…** makes a new one, and **New** (or loading an example, a challenge or a link) detaches it so a stray Save cannot overwrite it.
+
+### Trails (frame feedback)
+
+Four blocks in **Effects** let a program remember the previous frame: **trail** (`max(colour, old picture × fade)`, so anything bright
+leaves a fading tail), **echo** (a trail that also zooms, turns and slides the old picture, for tunnels and spirals), **blur trail**
+(a trail that softens as it fades) and **previous frame** (the old colour at a position, for your own tricks). Drop one under Final
+color with something bright that moves inside it: your mouse, an orbit, a snake. Examples: Comet, Light painting, Orbit trails, Echo
+tunnel, Rainbow snake, Sparkle fade. Changing the structure of the blocks wipes the old trail; dragging a slider does not.
+How it works is under [Feedback](#feedback-trails).
 
 ### Keyboard shortcuts
 
@@ -159,6 +168,44 @@ Blockly workspace ──► generateGlsl() ──► template ──► Renderer
 4. `Renderer.setFragmentSource` compiles it. On failure it returns `{ ok: false, error }` and keeps
    drawing the previous program. Error line numbers are mapped back to the user's code.
 
+### Feedback (trails)
+
+A program that reads `iPrev` (a `sampler2D`: the previous frame) takes a different path in the renderer; every other program draws
+straight to the canvas exactly as before and allocates nothing extra.
+
+- **Detection.** `usesFeedback(source)` in `src/glsl/template.js` is true when the GLSL mentions `iPrev`. A generator says so with
+  `ctx.useUniform("iPrev")` (`generateProgram` returns `usesFeedback`); raw code is found by its text. The template declares `iPrev`,
+  `iPrevBias` and `iTimeDelta` on the `out vec4 fragColor;` line, each only when mentioned (like `iAudio`), so line numbers stay put.
+- **Renderer** (`src/renderer/feedback.js`, used by `renderer.js`). Each frame is drawn into one of two textures (the other is `iPrev`
+  on texture unit 0), then the newest is copied to the canvas by a 1:1 blit. Textures are **RGBA16F** when `EXT_color_buffer_float` /
+  `EXT_color_buffer_half_float` exist and the framebuffer is complete, so slow fades go all the way down. Otherwise **RGBA8**, and
+  `iPrevBias` is 1/255: the trail blocks subtract one step per frame so a fade still reaches black instead of sticking on a residual
+  (a limitation: the tail is a little shorter and slightly banded on such cards). Filtering is linear, wrapping clamp-to-edge.
+- **`iTimeDelta`** is the seconds since the last frame, clamped to 0..0.1, so fades do not depend on the frame rate: blocks use
+  `pow(fade, dt * 60)`. `fade` is limited to 0.995 so a trail can never stay forever (also after a Randomize).
+- **When the buffers are created and cleared:** the first time, on any change of the canvas size (resize, Quality, device pixel ratio),
+  when a recompile changes the program's structure (see below), and after a lost context. They are freed when the program stops
+  using `iPrev`. **Paused frames never advance them**: painting again (mouse move, Photo, resize of nothing) only blits the newest
+  frame; a frame is run only for a new program or new buffers, with `iTimeDelta` 0. (While paused, moving the mouse over a trails
+  program therefore does not change the picture.)
+- **Recompiles.** The old trail would leak into a different program, so it is cleared whenever the GLSL changes apart from its numbers
+  (`sameShape`: all numbers are masked). A slider drag, or Randomize, keeps the trail; adding or removing a block wipes it. A failed
+  compile keeps both the old program and its trail.
+- **Safe boot, Photo, Record, quality, context loss** are unchanged: the canvas always shows the blitted picture, so `captureStream` and
+  `toBlob` just work; Photo never advances a trail. `renderer.feedback` (`{ active, format, steps }`) is for debugging; in the dev
+  server use `__warp.renderer.feedback`.
+- **Thumbnails** (`src/ui/thumbnails.js`) warm a trails program up with 40 simulated frames at 1/60 s that end at the thumbnail time, with a
+  mouse sweeping across with its button held (`warmupPlan`); other programs are drawn once.
+- **Exported pages** contain the same ping-pong code, between the `feedback:begin` / `feedback:end` comments of
+  `standalone-runtime.js`; `buildStandaloneHtml` cuts that part out of pages whose shader does not read `iPrev`. The page still makes no
+  network requests; tests drive the exported player against a fake GL.
+
+To add a block that uses the previous frame: write a `wd`-prefixed helper in `helpers.js` that reads `iPrev` (`wdPrev(p)` for a position in
+uv units, `wdPrevHere()` for this pixel, `wdFadeStep(fade)` for the frame-rate-independent fade, and subtract `iPrevBias` after fading), list
+its dependencies in `HELPER_DEPS`, and in the generator call `ctx.useUniform("iPrev")`, `ctx.useUniform("iPrevBias")`,
+`ctx.useUniform("iTimeDelta")` and `ctx.useHelper(...)`. Nothing else is needed: the renderer, thumbnails and exported pages switch on by
+themselves. The existing four are in `src/blocks/effects.js` and pinned in `src/blocks/trails.test.js`.
+
 ### Folder map
 
 ```
@@ -171,11 +218,12 @@ src/blocks/                block modules + registry (index.js); one file per too
 src/fields/                custom Blockly fields (slider number, colour picker, code text)
 src/blockly/               Blockly glue: workspace.js, generator.js (also the source map), randomize.js, warnings.js, error-highlight.js
 src/glsl/                  types.js (type system), names.js (named values), codegen.js, helpers.js (GLSL helper functions),
-                           template.js (shader wrapper, error line mapping, iAudio declaration), diagnose.js (error -> block + plain words), fullscreen.vert
+                           template.js (shader wrapper, error line mapping, iAudio / iPrev / iTimeDelta declarations), diagnose.js (error -> block + plain words), fullscreen.vert
 src/audio/                 analysis.js (pure maths: bands, smoothing, demo beat), microphone.js (getUserMedia + analyser wrapper), audio-input.js
 src/challenges/            one JSON file per challenge, check.js (declarative rules), progress.js, controller.js, index.js loader
 src/dev/                   developer-only helpers (a deliberately broken program), loaded only by the dev server
 src/renderer/              Renderer (WebGL2 loop, uniforms, context loss), NullRenderer (no WebGL2), program.js (compile/link),
+                           feedback.js (trails: ping-pong targets, fade maths, warm-up plan),
                            mouse.js (iMouse + pointer tracking), quality.js (render scale), timing.js (frame clock, watchdogs)
 src/examples/              one JSON file per example + index.js loader
 src/persistence/           autosave (storage.js, autosave.js), safe boot (boot-guard.js), settings, URL sharing (share.js, codec.js), validation (validate.js), named projects (projects.js)
@@ -185,7 +233,7 @@ src/ui/                    small DOM modules (also projects/prompt dialogs, reco
 src/util/                  debounce
 ```
 
-Toolbox categories (in order): Sensors, Numbers, Memory, Bend space, Warps, Shapes, Patterns, Math, Motion, Paint, Effects, Launch, Lab. Keep each under about 16 blocks; split a category when it grows. Shapes are distances, **Effects** holds the blocks that paint them (fill, outline, glow) and the colour-to-colour effects, **Patterns** turn a position into a 0..1 number.
+Toolbox categories (in order): Sensors, Numbers, Memory, Bend space, Warps, Shapes, Patterns, Math, Motion, Paint, Effects, Launch, Lab. Keep each under about 16 blocks; split a category when it grows. Shapes are distances, **Effects** holds the blocks that paint them (fill, outline, glow), the colour-to-colour effects and the trail blocks (13 blocks), **Patterns** turn a position into a 0..1 number.
 
 On screens up to 700px wide the toolbox becomes one scrolling row along the bottom (it switches live when the window crosses 700px; see `createWorkspace`).
 

@@ -1,0 +1,258 @@
+{
+  "name": "Rainbow snake",
+  "order": 33,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "out_final",
+          "inputs": {
+            "COLOR": {
+              "block": {
+                "type": "fx_trail",
+                "inputs": {
+                  "C": {
+                    "block": {
+                      "type": "math_op",
+                      "fields": {
+                        "OP": "ADD"
+                      },
+                      "inputs": {
+                        "A": {
+                          "block": {
+                            "type": "color_gradient",
+                            "inputs": {
+                              "A": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#02030a"
+                                  }
+                                }
+                              },
+                              "B": {
+                                "block": {
+                                  "type": "color_picker",
+                                  "fields": {
+                                    "COLOUR": "#080a1c"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "B": {
+                          "block": {
+                            "type": "shape_glow",
+                            "inputs": {
+                              "D": {
+                                "block": {
+                                  "type": "shape_circle",
+                                  "inputs": {
+                                    "R": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.01
+                                        }
+                                      }
+                                    },
+                                    "P": {
+                                      "block": {
+                                        "type": "math_op",
+                                        "fields": {
+                                          "OP": "SUB"
+                                        },
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "in_uv"
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "name_get",
+                                              "fields": {
+                                                "NAME": "head"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "C": {
+                                "block": {
+                                  "type": "color_hsv",
+                                  "inputs": {
+                                    "H": {
+                                      "block": {
+                                        "type": "math_op",
+                                        "fields": {
+                                          "OP": "MUL"
+                                        },
+                                        "inputs": {
+                                          "A": {
+                                            "block": {
+                                              "type": "in_time"
+                                            }
+                                          },
+                                          "B": {
+                                            "block": {
+                                              "type": "val_number",
+                                              "fields": {
+                                                "VALUE": 0.3
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "S": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 0.85
+                                        }
+                                      }
+                                    },
+                                    "V": {
+                                      "block": {
+                                        "type": "val_number",
+                                        "fields": {
+                                          "VALUE": 1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "S": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.06
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "F": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.985
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "STEPS": {
+              "block": {
+                "type": "name_set",
+                "fields": {
+                  "NAME": "head"
+                },
+                "inputs": {
+                  "VALUE": {
+                    "block": {
+                      "type": "val_vec2",
+                      "inputs": {
+                        "X": {
+                          "block": {
+                            "type": "motion_wave",
+                            "inputs": {
+                              "X": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0
+                                  }
+                                }
+                              },
+                              "A": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.6
+                                  }
+                                }
+                              },
+                              "F": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 1
+                                  }
+                                }
+                              },
+                              "S": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 1.3
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Y": {
+                          "block": {
+                            "type": "motion_wave",
+                            "inputs": {
+                              "X": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0
+                                  }
+                                }
+                              },
+                              "A": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 0.35
+                                  }
+                                }
+                              },
+                              "F": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 1
+                                  }
+                                }
+                              },
+                              "S": {
+                                "block": {
+                                  "type": "val_number",
+                                  "fields": {
+                                    "VALUE": 1.9
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

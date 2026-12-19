@@ -62,6 +62,10 @@ const SOLUTIONS = {
       "T",
       b("math_op", { OP: "MUL" }, { A: w(b("math_length", null, { A: w(b("in_uv")) })), B: w(num(3)) })
     ),
+  "comet-tail": (s) => {
+    const out = first(s, "out_final");
+    plug(out, "COLOR", b("fx_trail", null, { C: w(out.inputs.COLOR.block), F: w(num(0.93)) }));
+  },
   "mirror-world": (s) => {
     // The mirror goes INSIDE the move block: abs(uv) - offset puts a star in every corner.
     plug(first(s, "tf_translate"), "P", b("tf_mirror"));
@@ -78,7 +82,7 @@ const program = (workspace) => {
 };
 
 describe("challenge files", () => {
-  it("has the eight missions in the planned order", () => {
+  it("has the nine missions in the planned order", () => {
     expect(challenges.map((c) => c.id)).toEqual([
       "make-it-yours",
       "wake-it-up",
@@ -88,8 +92,9 @@ describe("challenge files", () => {
       "design-a-flag",
       "rainbow-rings",
       "mirror-world",
+      "comet-tail",
     ]);
-    expect(new Set(challenges.map((c) => c.order)).size).toBe(8);
+    expect(new Set(challenges.map((c) => c.order)).size).toBe(9);
   });
 
   it.each(challenges.map((c) => [c.id, c]))("%s is complete and well formed", (_id, c) => {
@@ -130,7 +135,44 @@ describe("challenge files", () => {
     expect(challengeById("wake-it-up").title).toBe("Wake it up");
     expect(challengeById("nope")).toBeUndefined();
     expect(nextChallenge("make-it-yours").id).toBe("wake-it-up");
-    expect(nextChallenge("mirror-world")).toBeUndefined();
+    expect(nextChallenge("mirror-world").id).toBe("comet-tail");
+    expect(nextChallenge("comet-tail")).toBeUndefined();
+  });
+});
+
+describe("comet tail challenge", () => {
+  const c = challengeById("comet-tail");
+  const run = (edit) => {
+    const s = clone(c.workspace);
+    edit(s);
+    const { glsl, state } = program(s);
+    return evaluateCheck(c.check, { state, start: c.workspace, glsl });
+  };
+  const wrap = (s, type) => {
+    const out = first(s, "out_final");
+    plug(out, "COLOR", b(type, null, { C: w(out.inputs.COLOR.block) }));
+  };
+
+  it("accepts any of the three trail blocks under Final color, and nothing less", () => {
+    for (const type of ["fx_trail", "fx_echo", "fx_blur_trail"])
+      expect(
+        run((s) => wrap(s, type)),
+        type
+      ).toBe(true);
+    expect(run(() => {})).toBe(false);
+    expect(run((s) => wrap(s, "fx_vignette"))).toBe(false);
+  });
+
+  it("does not count a trail block lying loose next to the program", () => {
+    expect(run((s) => s.blocks.blocks.push(b("fx_trail", null, { C: w(colour("#ffffff")) })))).toBe(false);
+  });
+
+  it("needs something that moves", () => {
+    const still = clone(c.workspace);
+    plug(first(still, "shape_circle"), "P", b("in_uv"));
+    wrap(still, "fx_trail");
+    const { glsl, state } = program(still);
+    expect(evaluateCheck(c.check, { state, start: c.workspace, glsl })).toBe(false);
   });
 });
 

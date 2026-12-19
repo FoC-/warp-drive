@@ -1,0 +1,96 @@
+{
+  "title": "Echo tunnel",
+  "summary": "echo + shape = tunnel",
+  "explain": "Echo is a trail that also zooms and turns the old picture a little every frame. A small star in the middle becomes an endless spiral.",
+  "order": 12,
+  "workspace": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "fx_echo",
+          "inputs": {
+            "C": {
+              "block": {
+                "type": "shape_glow",
+                "inputs": {
+                  "D": {
+                    "block": {
+                      "type": "shape_star",
+                      "inputs": {
+                        "R": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.12
+                            }
+                          }
+                        },
+                        "N": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 5
+                            }
+                          }
+                        },
+                        "I": {
+                          "block": {
+                            "type": "val_number",
+                            "fields": {
+                              "VALUE": 0.45
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "C": {
+                    "block": {
+                      "type": "color_picker",
+                      "fields": {
+                        "COLOUR": "#ff6ad5"
+                      }
+                    }
+                  },
+                  "S": {
+                    "block": {
+                      "type": "val_number",
+                      "fields": {
+                        "VALUE": 0.05
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "F": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.955
+                }
+              }
+            },
+            "Z": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 1.03
+                }
+              }
+            },
+            "T": {
+              "block": {
+                "type": "val_number",
+                "fields": {
+                  "VALUE": 0.05
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
