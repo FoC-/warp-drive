@@ -4,6 +4,8 @@ A toy that crosses [Blockly](https://developers.google.com/blockly) (visual bloc
 [Shadertoy](https://www.shadertoy.com) (GPU shaders). Snap blocks together on the left, watch a
 WebGL2 shader run live on the right. Made for playing around with kids.
 
+**Play it online:** <https://foc-.github.io/warp-drive/> (live after the first deploy).
+
 - Blocks compile to GLSL on every change (about 150 ms after you stop editing).
 - Compile errors show under the canvas, and the last working picture keeps running.
 - Your work is autosaved in the browser; **Share** copies a link that contains the whole program.
@@ -12,7 +14,7 @@ WebGL2 shader run live on the right. Made for playing around with kids.
 
 ## Run it
 
-Requires Node.js 20+ and a browser with WebGL2 (see [Browser support](#browser-support-and-safety)).
+Requires Node.js 22.12+ and a browser with WebGL2 (see [Browser support](#browser-support-and-safety)).
 
 ```sh
 npm install
@@ -23,6 +25,29 @@ npm run preview    # serve the production build
 npm run lint       # eslint
 npm run format     # prettier --write (format:check to only verify)
 ```
+
+## Privacy
+
+Warp Drive runs entirely in your browser. There is no server behind it, no account, no analytics and no tracking.
+
+- Your work and projects are saved in this browser's `localStorage` (see [the keys](#browser-support-and-safety)).
+- The microphone is used only after you press **Turn on microphone**; sound is analysed on your device and never recorded or sent.
+- The page loads its code, fonts, icons and sounds from the site it is served from, and sends nothing to other sites.
+  Links you click (such as the credit link in an exported page) open as normal links.
+- A share link holds the program in the part after `#`, which browsers do not send to the server.
+
+The host of the site (for the online copy, GitHub Pages) receives ordinary web requests, including your IP address, under
+its own privacy policy.
+
+## Deploying
+
+`.github/workflows/pages.yml` lints, checks formatting, tests, builds and publishes `dist/` to GitHub Pages on every push
+to `master`, and can be started by hand (**Actions → Deploy to GitHub Pages → Run workflow**).
+
+One-time setup in the GitHub repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The build uses relative URLs (`base: "./"`), so it also works in a fork under another name or on any static host.
+To try it locally, run `npm run build && npm run preview`.
 
 ## Using it
 
@@ -326,4 +351,7 @@ That one file is all it takes. Set `"default": true` on exactly one example to m
 
 ## License
 
-GPL-3.0-only.
+AGPL-3.0-only (see [LICENSE](LICENSE)).
+
+Licences of the libraries and font shipped with the site: [third-party notices](public/third-party-notices.txt).
+Where the shader techniques come from: [CREDITS.md](CREDITS.md).

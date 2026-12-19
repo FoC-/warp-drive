@@ -1254,6 +1254,16 @@ dialog::backdrop {
   line-height: 1.5;
 }
 
+.help-about {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.help-about a {
+  color: var(--cyan);
+}
+
 .help-block {
   margin: 4px 0;
   background: var(--panel-2);

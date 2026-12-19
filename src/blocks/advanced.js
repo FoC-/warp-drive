@@ -5,12 +5,12 @@ import { categoryStyleOf, STYLE, typed } from "./def.js";
 /** Marker type for a block that is a complete shader. */
 export const SHADER = "Shader";
 
-export const RAW_EXPR_DEFAULT = "0.5 + 0.5 * cos(iTime + fragCoord.xyx / iResolution.xyx + vec3(0.0, 2.0, 4.0))";
+export const RAW_EXPR_DEFAULT = "vec3(fragCoord / iResolution.xy, 0.5 + 0.5 * sin(iTime))";
 
 export const RAW_SHADER_DEFAULT = `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-  vec2 uv = fragCoord / iResolution.xy;
-  vec3 col = 0.5 + 0.5 * cos(iTime + uv.xyx + vec3(0.0, 2.0, 4.0));
-  fragColor = vec4(col, 1.0);
+  vec2 p = (fragCoord * 2.0 - iResolution.xy) / iResolution.y;
+  float wave = 0.5 + 0.5 * sin(length(p) * 10.0 - iTime * 3.0);
+  fragColor = vec4(wave, 0.3, 1.0 - wave, 1.0);
 }`;
 
 const SAFE_FALLBACK = "vec3(0.0)";

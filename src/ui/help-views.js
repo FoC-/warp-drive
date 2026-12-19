@@ -50,7 +50,17 @@ export function startView({ onWelcome }) {
     ),
     h("h3", {}, "Good to know"),
     h("ul", { class: "help-tips" }, ...tips.map((t) => h("li", {}, t))),
-    h("button", { class: "btn btn-primary", type: "button", "data-open-welcome": "", onclick: onWelcome }, "👋 Welcome")
+    h(
+      "button",
+      { class: "btn btn-primary", type: "button", "data-open-welcome": "", onclick: onWelcome },
+      "👋 Welcome"
+    ),
+    h(
+      "p",
+      { class: "help-about" },
+      "About: Warp Drive is built with Blockly and the Nunito font. ",
+      h("a", { href: "./third-party-notices.txt", target: "_blank", rel: "noopener" }, "Third-party notices")
+    )
   );
 }
 

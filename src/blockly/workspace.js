@@ -82,6 +82,8 @@ export function createWorkspace(
       toolbox: buildToolbox(),
       horizontalLayout: compact,
       toolboxPosition: compact ? "end" : "start",
+      // Served by this site (see vite.config.js); Blockly's default is static.blockly.com.
+      media: `${import.meta.env.BASE_URL}blockly-media/`,
       theme: cockpitTheme,
       renderer: "zelos",
       trashcan: true,
